@@ -56,18 +56,26 @@ jobs:
       - name: Link the project
         run: npx supabase link --project-ref "$PROJECT_REF"
 
+      # GitHub's runners only have IPv4; the direct database address is IPv6-only,
+      # so database commands go through Supabase's session pooler (IPv4).
+      - name: Build the IPv4 database address
+        run: |
+          pw=$(node -e 'process.stdout.write(encodeURIComponent(process.env.SUPABASE_DB_PASSWORD))')
+          echo "::add-mask::$pw"
+          echo "DB_URL=postgresql://postgres.${PROJECT_REF}:${pw}@aws-2-us-east-1.pooler.supabase.com:5432/postgres" >> "$GITHUB_ENV"
+
       - name: "Preview: migrations already applied vs. waiting"
-        run: npx supabase migration list --remote --password "$SUPABASE_DB_PASSWORD"
+        run: npx supabase migration list --remote="$DB_URL"
 
       - name: "Preview: database changes"
-        run: npx supabase db push --remote --dry-run --password "$SUPABASE_DB_PASSWORD"
+        run: npx supabase db push --remote="$DB_URL" --dry-run
 
       - name: "Preview: settings changes"
         run: npx supabase config diff
 
       - name: Apply database changes
         if: github.event_name == 'workflow_dispatch' && inputs.apply
-        run: npx supabase db push --remote --yes --password "$SUPABASE_DB_PASSWORD"
+        run: npx supabase db push --remote="$DB_URL" --yes
 
       - name: Apply settings changes
         if: github.event_name == 'workflow_dispatch' && inputs.apply
