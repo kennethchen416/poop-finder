@@ -46,6 +46,7 @@ export function hideToast() {
 export function openFormDialog({ title, intro, body = [], submitLabel = 'Save', onSubmit, secondary = null, busyLabel = 'Working…' }) {
   const dialog = document.getElementById('dialog');
   const error = h('p', { class: 'form-error', role: 'alert', hidden: true });
+  const notice = h('p', { class: 'form-notice', role: 'status', hidden: true });
   const submit = h('button', { type: 'submit', class: 'btn btn-primary' }, submitLabel);
   const form = h(
     'form',
@@ -59,6 +60,7 @@ export function openFormDialog({ title, intro, body = [], submitLabel = 'Save', 
     intro ? h('p', { class: 'dialog-intro' }, intro) : null,
     body,
     error,
+    notice,
     onSubmit ? h('div', { class: 'dialog-actions' }, secondary, submit) : secondary ? h('div', { class: 'dialog-actions' }, secondary) : null,
   );
 
@@ -66,6 +68,7 @@ export function openFormDialog({ title, intro, body = [], submitLabel = 'Save', 
     event.preventDefault();
     if (!onSubmit) return;
     error.hidden = true;
+    notice.hidden = true;
     submit.disabled = true;
     submit.textContent = busyLabel;
     try {
@@ -85,7 +88,12 @@ export function openFormDialog({ title, intro, body = [], submitLabel = 'Save', 
   if (!dialog.open) dialog.showModal();
   const first = form.querySelector('input:not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea, select');
   if (first && window.matchMedia('(hover: hover)').matches) first.focus();
-  return { dialog, form, showError: (msg) => { error.textContent = msg; error.hidden = false; } };
+  return {
+    dialog,
+    form,
+    showError: (msg) => { notice.hidden = true; error.textContent = msg; error.hidden = false; },
+    showNotice: (msg) => { error.hidden = true; notice.textContent = msg; notice.hidden = false; },
+  };
 }
 
 export function closeDialog() {

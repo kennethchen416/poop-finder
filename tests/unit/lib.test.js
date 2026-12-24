@@ -236,3 +236,24 @@ describe('errors', () => {
     expect(new AppError('validation', 'Enter the code.').message).toBe('Enter the code.');
   });
 });
+
+describe('nearby', async () => {
+  const { nearestPlaces, walkingTime, mergePlaces: merge } = await import('../../src/lib/places.js');
+  const { parseOverpass: parse } = await import('../../src/lib/osm.js');
+  const places = merge(parse(overpassFixture), [{ id: 'a1', osm_ref: 'node/3003', code_count: 1, review_count: 0 }]);
+
+  it('sorts by distance and respects filter and limit', () => {
+    const origin = { lat: 42.3741, lon: -71.1201 }; // at Example Coffee
+    const all = nearestPlaces(places, origin);
+    expect(all.map((r) => r.place.key)).toEqual(['node/3003', 'way/2002', 'node/1001', 'node/5005']);
+    expect(all[0].distance).toBeLessThan(1);
+    expect(all.every((r, i) => i === 0 || r.distance >= all[i - 1].distance)).toBe(true);
+    expect(nearestPlaces(places, origin, { filter: 'public' }).map((r) => r.place.key)).toEqual(['node/1001']);
+    expect(nearestPlaces(places, origin, { limit: 2 })).toHaveLength(2);
+  });
+
+  it('estimates walking time', () => {
+    expect(walkingTime(10)).toBe('1 min walk');
+    expect(walkingTime(800)).toBe('10 min walk');
+  });
+});

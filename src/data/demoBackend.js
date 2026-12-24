@@ -163,6 +163,24 @@ export function createDemoBackend({ storage = browserStorage(), now = () => Date
       emit();
     },
 
+    // Demo: no emails are sent and passwords aren't stored, so these only validate input.
+    async requestPasswordReset(email) {
+      invalid(validateEmail(email));
+    },
+
+    async updatePassword(password) {
+      requireUser();
+      invalid(validatePassword(password));
+    },
+
+    async resendConfirmation(email) {
+      invalid(validateEmail(email));
+    },
+
+    onPasswordRecovery() {
+      return () => {};
+    },
+
     async signOut() {
       state.session = null;
       save();

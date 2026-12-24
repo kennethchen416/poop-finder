@@ -5,7 +5,7 @@ name: Supabase
 # - Runs as a PREVIEW (changes nothing) on every push that touches supabase/ and
 #   whenever it's started by hand with "apply" unticked.
 # - Only changes the hosted project when started by hand from the Actions tab
-#   with "apply" ticked.
+#   with "apply" ticked. Every manual run ends with a read-only connection check.
 #
 # Needs two repository secrets (Settings → Secrets and variables → Actions):
 #   SUPABASE_ACCESS_TOKEN  a personal access token scoped to this project
@@ -39,8 +39,8 @@ jobs:
   supabase:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
           cache: npm
@@ -79,8 +79,16 @@ jobs:
 
       - name: Apply settings changes
         if: github.event_name == 'workflow_dispatch' && inputs.apply
+        # Needs extra token permissions (Add-ons read; Project settings read-write).
+        # Without them the login settings can be set in the dashboard instead (README).
+        continue-on-error: true
         run: npx supabase config push --yes
 
-      - name: Check the app can reach the database
+      - name: Confirm settings match the config file
         if: github.event_name == 'workflow_dispatch' && inputs.apply
+        run: npx supabase config diff
+
+      # Read-only check of the live project, on every manual run.
+      - name: Check the app can reach the database
+        if: github.event_name == 'workflow_dispatch'
         run: node scripts/check-supabase.mjs

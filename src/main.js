@@ -2,10 +2,11 @@ import './styles.css';
 import { createBackend } from './data/backend.js';
 import { createMapView } from './ui/mapView.js';
 import { renderPlaceSheet } from './ui/placeSheet.js';
+import { renderNearbySheet } from './ui/nearbySheet.js';
 import { getPosition } from './ui/location.js';
 import { h, toast, hideToast, openFormDialog, closeDialog, field, starPicker } from './ui/dom.js';
 import { fetchOsmPlaces } from './lib/osm.js';
-import { mergePlaces, matchesFilter, FILTERS } from './lib/places.js';
+import { mergePlaces, matchesFilter, FILTERS, nearestPlaces } from './lib/places.js';
 import { checkPresence, snapBbox, bboxKey } from './lib/geo.js';
 import { AppError } from './lib/errors.js';
 import { REPORT_KINDS, LIMITS } from './lib/validate.js';
@@ -18,7 +19,9 @@ const state = {
   user: null,
   places: [],
   filter: 'all',
-  selected: null, // { place, codes, reviews, loading, error }
+  selected: null, // { place, codes, reviews, loading, error, fromList }
+  nearbyOpen: false,
+  myPosition: null, // last location fix { lat, lon, accuracy, at }
   osmCache: new Map(),
   loadSeq: 0,
   osmAbort: null,
@@ -68,6 +71,7 @@ async function refresh() {
     if (fresh) state.selected.place = { ...fresh, appId: fresh.appId ?? state.selected.place.appId };
   }
   renderMarkers();
+  if (state.nearbyOpen && !state.selected) renderSheet();
 
   const problems = [];
   if (osm.status === 'rejected') problems.push(osm.reason?.message || 'Couldn’t load OpenStreetMap data.');
@@ -92,6 +96,7 @@ function renderFilters() {
           state.filter = key;
           renderFilters();
           renderMarkers();
+          if (state.nearbyOpen && !state.selected) renderSheet();
           const shown = state.places.filter((p) => matchesFilter(p, key)).length;
           setStatus(shown ? null : `No bathrooms match “${label}” here`);
         },
@@ -104,12 +109,25 @@ function renderFilters() {
 // Place details sheet
 // ---------------------------------------------------------------------------
 
-async function selectPlace(place) {
-  state.selected = { place, codes: null, reviews: null, loading: Boolean(place.appId), error: null };
+async function selectPlace(place, { fromList = false } = {}) {
+  state.selected = { place, codes: null, reviews: null, loading: Boolean(place.appId), error: null, fromList };
   renderSheet();
   renderMarkers();
-  view.panIntoView(place);
+  view.panIntoView(place, coveredByPanel());
   await reloadSelected();
+}
+
+/** How much of the map the details panel hides: the bottom on phones, the right side on wide screens. */
+function coveredByPanel() {
+  const sheet = $('sheet').getBoundingClientRect();
+  const map = $('map').getBoundingClientRect();
+  if (!sheet.height) return {};
+  if (window.innerWidth >= 720) return { right: Math.max(0, map.right - sheet.left) };
+  // The panel grows when codes and reviews finish loading, so use the tallest it can get.
+  // Mirrors `.sheet { max-height: min(62vh, calc(100% - 24px)) }` in styles.css
+  // (getComputedStyle returns that formula unresolved, so it can't be read back as a number).
+  const tallest = Math.max(sheet.height, Math.min(window.innerHeight * 0.62, map.height - 24));
+  return { bottom: Math.min(map.height, tallest) };
 }
 
 async function reloadSelected() {
@@ -132,14 +150,63 @@ async function reloadSelected() {
 
 function closeSheet() {
   state.selected = null;
+  state.nearbyOpen = false;
   $('sheet').hidden = true;
   renderMarkers();
+}
+
+function backToList() {
+  state.selected = null;
+  renderSheet();
+  renderMarkers();
+}
+
+function rememberPosition(pos) {
+  state.myPosition = { ...pos, at: Date.now() };
+  view.showMe(pos);
+}
+
+/** Show the closest bathrooms, from your location if we have a recent fix, else the map centre. */
+async function openNearby() {
+  state.selected = null;
+  state.nearbyOpen = true;
+  renderSheet();
+  renderMarkers();
+  if (!state.myPosition || Date.now() - state.myPosition.at > 5 * 60 * 1000) {
+    try {
+      const pos = await getPosition({ timeout: 10000, maximumAge: 60000 });
+      rememberPosition(pos);
+      view.flyTo(pos.lat, pos.lon, 16);
+    } catch {
+      /* no location: the list uses the map centre */
+    }
+  }
+  if (view.getZoom() < MIN_FETCH_ZOOM) view.flyTo(view.getCenter().lat, view.getCenter().lng, 15);
+  if (state.nearbyOpen && !state.selected) renderSheet();
 }
 
 function renderSheet() {
   const sel = state.selected;
   const sheet = $('sheet');
   if (!sel) {
+    if (state.nearbyOpen) {
+      sheet.hidden = false;
+      const recent = state.myPosition && Date.now() - state.myPosition.at < 5 * 60 * 1000;
+      const c = view.getCenter();
+      const origin = recent ? state.myPosition : { lat: c.lat, lon: c.lng };
+      renderNearbySheet(sheet, {
+        rows: nearestPlaces(state.places, origin, { filter: state.filter }),
+        fromMe: Boolean(recent),
+        filter: state.filter,
+        loading: !$('status').hidden && $('status').textContent.startsWith('Loading'),
+        onSelect: (place) => {
+          selectPlace(place, { fromList: true });
+          view.flyTo(place.lat, place.lon);
+        },
+        onClose: closeSheet,
+      });
+      return;
+    }
     sheet.hidden = true;
     return;
   }
@@ -149,6 +216,7 @@ function renderSheet() {
     user: state.user,
     handlers: {
       onClose: closeSheet,
+      onBack: sel.fromList ? backToList : null,
       onAddCode: () => requireSignIn(() => openCodeDialog(sel.place)),
       onChangeCode: (code) => requireSignIn(() => openCodeDialog(sel.place, code)),
       onVote: (code, works) => requireSignIn(() => vote(sel.place, code, works)),
@@ -171,7 +239,7 @@ async function positionAt(place) {
   toast('Checking your location…', { sticky: true });
   try {
     const pos = await getPosition();
-    view.showMe(pos);
+    rememberPosition(pos);
     const check = checkPresence(pos, place);
     if (!check.ok) throw new AppError(check.reason, check.distance ?? check.accuracy ?? null);
     return pos;
@@ -330,7 +398,7 @@ function openAddPlaceDialog() {
         position = { lat: c.lat, lon: c.lng, accuracy: 10 };
       } else {
         position = await getPosition();
-        view.showMe(position);
+        rememberPosition(position);
       }
       const id = await state.backend.addPlace({ name: data.get('name'), access: data.get('access'), position });
       toast('Bathroom added. Add a code or review next.', { tone: 'good' });
@@ -352,14 +420,17 @@ function openAuthDialog(mode = 'signin', reason = null) {
   const display = signingUp ? h('input', { name: 'display_name', type: 'text', required: true, maxlength: LIMITS.displayName, autocomplete: 'nickname' }) : null;
   const other = h('button', { type: 'button', class: 'link-btn', onClick: () => openAuthDialog(signingUp ? 'signin' : 'signup', reason) },
     signingUp ? 'Have an account? Sign in' : 'New here? Create an account');
+  const resend = h('button', { type: 'button', class: 'link-btn small', onClick: () => openResendDialog(email.value) }, 'Didn’t get the confirmation email?');
+  const forgot = signingUp ? null : h('button', { type: 'button', class: 'link-btn small', onClick: () => openForgotDialog(email.value) }, 'Forgot password?');
 
-  const { showError } = openFormDialog({
+  const { showError, showNotice } = openFormDialog({
     title: signingUp ? 'Create an account' : 'Sign in',
     intro: [reason, state.backend.mode === 'demo' ? 'Demo mode: accounts live only in this browser and no email is sent.' : null].filter(Boolean).join(' ') || null,
     body: [
       signingUp ? field('Display name', display, 'Shown on your reviews. Don’t use your real name if you’d rather not.') : null,
       field('Email', email, signingUp ? 'Never shown publicly. You’ll get a link to confirm it.' : null),
       field('Password', password, signingUp ? `At least ${LIMITS.passwordMin} characters.` : null),
+      h('div', { class: 'link-row' }, forgot, resend),
     ],
     secondary: other,
     submitLabel: signingUp ? 'Create account' : 'Sign in',
@@ -369,14 +440,76 @@ function openAuthDialog(mode = 'signin', reason = null) {
           email: data.get('email'), password: data.get('password'), displayName: data.get('display_name'),
         });
         if (needsEmailConfirmation) {
-          showError('Almost done — check your email and tap the link to confirm your account, then sign in.');
+          showNotice('Almost done — check your email (and spam) and tap the link to confirm your account.');
           return true;
         }
         toast('Account created. Welcome!', { tone: 'good' });
       } else {
-        await state.backend.signIn({ email: data.get('email'), password: data.get('password') });
+        try {
+          await state.backend.signIn({ email: data.get('email'), password: data.get('password') });
+        } catch (err) {
+          if (err.code === 'email_not_confirmed') {
+            showError(`${err.message} Use “Didn’t get the confirmation email?” to send it again.`);
+            return true;
+          }
+          throw err;
+        }
         toast('Signed in.', { tone: 'good' });
       }
+    },
+  });
+}
+
+function openForgotDialog(prefill = '') {
+  const email = h('input', { name: 'email', type: 'email', required: true, autocomplete: 'email', value: prefill });
+  const back = h('button', { type: 'button', class: 'link-btn', onClick: () => openAuthDialog('signin') }, 'Back to sign in');
+  const { showNotice } = openFormDialog({
+    title: 'Reset your password',
+    intro: 'We’ll email you a link. Open it on this device to choose a new password.',
+    body: [field('Email', email)],
+    secondary: back,
+    submitLabel: 'Send reset link',
+    onSubmit: async (data) => {
+      await state.backend.requestPasswordReset(data.get('email'));
+      showNotice(state.backend.mode === 'demo'
+        ? 'Demo mode: no email is sent. Sign in with any password, then change it from your account.'
+        : 'If there’s an account for that email, a reset link is on its way. Check spam too.');
+      return true;
+    },
+  });
+}
+
+function openResendDialog(prefill = '') {
+  const email = h('input', { name: 'email', type: 'email', required: true, autocomplete: 'email', value: prefill });
+  const back = h('button', { type: 'button', class: 'link-btn', onClick: () => openAuthDialog('signin') }, 'Back to sign in');
+  const { showNotice } = openFormDialog({
+    title: 'Resend confirmation email',
+    body: [field('Email', email)],
+    secondary: back,
+    submitLabel: 'Resend email',
+    onSubmit: async (data) => {
+      await state.backend.resendConfirmation(data.get('email'));
+      showNotice(state.backend.mode === 'demo'
+        ? 'Demo mode: no email is sent and accounts don’t need confirming.'
+        : 'Sent. Check your inbox and spam folder for the confirmation link.');
+      return true;
+    },
+  });
+}
+
+/** Choose a new password: from the account menu, or after opening a reset link. */
+function openNewPasswordDialog({ recovery = false } = {}) {
+  const password = h('input', { name: 'password', type: 'password', required: true, minlength: LIMITS.passwordMin, autocomplete: 'new-password' });
+  const confirm = h('input', { name: 'confirm', type: 'password', required: true, minlength: LIMITS.passwordMin, autocomplete: 'new-password' });
+  openFormDialog({
+    title: recovery ? 'Choose a new password' : 'Change password',
+    intro: recovery ? 'You opened a password reset link. Pick a new password to finish.' : null,
+    body: [field('New password', password, `At least ${LIMITS.passwordMin} characters.`), field('Repeat it', confirm)],
+    submitLabel: 'Save password',
+    onSubmit: async (data) => {
+      if (data.get('password') !== data.get('confirm')) throw new AppError('validation', 'The two passwords don’t match.');
+      await state.backend.updatePassword(data.get('password'));
+      toast('Password updated.', { tone: 'good' });
     },
   });
 }
@@ -405,7 +538,7 @@ function openAccountDialog() {
   openFormDialog({
     title: 'Your account',
     body: [h('p', null, 'Signed in as ', h('strong', null, state.user.displayName), '.'), h('p', { class: 'muted small' }, state.user.email)],
-    secondary: [reset, signOut],
+    secondary: [reset, h('button', { type: 'button', class: 'btn btn-ghost', onClick: () => openNewPasswordDialog() }, 'Change password'), signOut],
   });
 }
 
@@ -449,7 +582,7 @@ async function locateMe({ quiet = false } = {}) {
   try {
     if (!quiet) toast('Finding you…', { sticky: true });
     const pos = await getPosition({ timeout: 10000, maximumAge: 30000 });
-    view.showMe(pos);
+    rememberPosition(pos);
     view.flyTo(pos.lat, pos.lon, 17);
     if (!quiet) hideToast();
   } catch (err) {
@@ -460,6 +593,7 @@ async function locateMe({ quiet = false } = {}) {
 async function start() {
   state.backend = await createBackend();
   state.user = await state.backend.getUser();
+  state.backend.onPasswordRecovery(() => openNewPasswordDialog({ recovery: true }));
   state.backend.onAuthChange((user) => {
     state.user = user;
     renderAccountButton();
@@ -474,6 +608,7 @@ async function start() {
   $('about-btn').addEventListener('click', openAboutDialog);
   $('locate-btn').addEventListener('click', () => locateMe());
   $('add-btn').addEventListener('click', () => requireSignIn(openAddPlaceDialog));
+  $('nearby-btn').addEventListener('click', openNearby);
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && state.selected && !$('dialog').open) closeSheet();
   });

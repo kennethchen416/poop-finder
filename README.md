@@ -9,6 +9,11 @@ be at the bathroom to post, confirm or change a code. People can also rate each 
 - Codes, verifications, reviews and user-added bathrooms live in a [Supabase](https://supabase.com) (PostgreSQL) database.
 - Phone-first web app (installable to the home screen). Plain JavaScript + [Leaflet](https://leafletjs.com) + [Vite](https://vitejs.dev).
 
+What you can do: browse the map or a **Nearby** list sorted by walking distance, see whether a place is **open now**
+(from OpenStreetMap opening hours), filter by free/public, has-code, accessible or well-rated, read and post codes,
+confirm or report changed codes on site, review bathrooms, add missing ones, and report problems. Accounts use
+email + password with confirmation, password reset and change password.
+
 ## How codes work
 
 | Action | Who | Where |
@@ -55,10 +60,12 @@ The demo bar disappears and sign-up sends real confirmation emails. The publisha
 
 **Apply database and settings changes** with the **Supabase** GitHub Actions workflow (`.github/workflows/supabase.yml`), so you don't need the CLI on your own computer:
 
-1. One-time: add two repository secrets under *Settings → Secrets and variables → Actions*: `SUPABASE_ACCESS_TOKEN` (a [personal access token](https://supabase.com/dashboard/account/tokens) scoped to this project: Project settings, API keys and API key secrets read-only, Auth config read-write) and `SUPABASE_DB_PASSWORD`.
+1. One-time: add two repository secrets under *Settings → Secrets and variables → Actions*: `SUPABASE_DB_PASSWORD` and `SUPABASE_ACCESS_TOKEN`, a [personal access token](https://supabase.com/dashboard/account/tokens) scoped to this project only. Read-only: Project settings, API keys, API key secrets, Database, Database config, SSL enforcement, Network restrictions, Data API config, Realtime config, Storage config. Read and write: Auth config. To also let the workflow push login settings, add Add-ons (read-only) and Project settings (read and write); without those, set login settings in the dashboard (below) and the workflow's settings step just warns.
 2. Add a migration with `npx supabase migration new <name>`, write the SQL, and run `npm run test:db`.
 3. Push. The workflow runs a **preview** (which migrations would run, which settings would change) and changes nothing.
-4. To apply: *Actions → Supabase → Run workflow*, tick **apply**. It pushes migrations and settings, then runs `scripts/check-supabase.mjs` to confirm the app can read the database.
+4. To apply: *Actions → Supabase → Run workflow*, tick **apply**. It pushes migrations (and settings, if the token allows), shows any remaining settings differences, then runs `scripts/check-supabase.mjs` to confirm the app can read the database. Every manual run ends with that read-only check.
+
+**Login settings by hand** (*Authentication → URL Configuration* and *Authentication → Sign In / Providers → Email*): Site URL `https://kennethchen416.github.io/poop-finder/`; Redirect URLs `http://localhost:5173`, `http://127.0.0.1:5173`, `https://kennethchen416.github.io/poop-finder/`; minimum password length 8; Confirm email on. These match `supabase/config.jsonc`, so the workflow's preview will then show no differences.
 
 Supabase no longer exposes new tables to the app automatically, so every new table or function needs an explicit `grant` in its migration (see `20261224061015_data_api_grants.sql`). The database tests run without automatic grants, so a missing grant fails them.
 

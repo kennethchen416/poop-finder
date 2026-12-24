@@ -24,7 +24,11 @@ const pos = (position) => ({
 export function createSupabaseBackend({ url, key, client } = {}) {
   const supabase = client ?? createClient(url, key, { auth: { persistSession: true, detectSessionInUrl: true } });
   const listeners = new Set();
+  const recoveryListeners = new Set();
+  // Supabase can report a password-reset return while the app is still starting; keep it until someone listens.
+  let recoveryPending = false;
   let user = null;
+  const redirectTo = () => window.location.origin + window.location.pathname;
 
   async function toUser(authUser) {
     if (!authUser) return null;
@@ -36,11 +40,16 @@ export function createSupabaseBackend({ url, key, client } = {}) {
     user = await toUser(data.session?.user);
   });
 
-  supabase.auth.onAuthStateChange((_event, session) => {
+  supabase.auth.onAuthStateChange((event, session) => {
     // Don't call Supabase from inside this callback directly (it can deadlock); defer it.
     setTimeout(async () => {
       user = await toUser(session?.user);
       listeners.forEach((cb) => cb(user));
+      // The user came back from a "reset password" email: ask for a new password.
+      if (event === 'PASSWORD_RECOVERY') {
+        if (recoveryListeners.size) recoveryListeners.forEach((cb) => cb());
+        else recoveryPending = true;
+      }
     }, 0);
   });
 
@@ -64,7 +73,7 @@ export function createSupabaseBackend({ url, key, client } = {}) {
           password: invalid(validatePassword(password)),
           options: {
             data: { display_name: invalid(validateDisplayName(displayName)) },
-            emailRedirectTo: window.location.origin + window.location.pathname,
+            emailRedirectTo: redirectTo(),
           },
         }),
       );
@@ -73,6 +82,29 @@ export function createSupabaseBackend({ url, key, client } = {}) {
 
     async signIn({ email, password }) {
       check(await supabase.auth.signInWithPassword({ email: invalid(validateEmail(email)), password }));
+    },
+
+    /** Email a password-reset link. Succeeds whether or not the account exists. */
+    async requestPasswordReset(email) {
+      check(await supabase.auth.resetPasswordForEmail(invalid(validateEmail(email)), { redirectTo: redirectTo() }));
+    },
+
+    /** Set a new password for the signed-in user (also used after a reset link). */
+    async updatePassword(password) {
+      check(await supabase.auth.updateUser({ password: invalid(validatePassword(password)) }));
+    },
+
+    async resendConfirmation(email) {
+      check(await supabase.auth.resend({ type: 'signup', email: invalid(validateEmail(email)), options: { emailRedirectTo: redirectTo() } }));
+    },
+
+    onPasswordRecovery(cb) {
+      recoveryListeners.add(cb);
+      if (recoveryPending) {
+        recoveryPending = false;
+        setTimeout(cb, 0);
+      }
+      return () => recoveryListeners.delete(cb);
     },
 
     async signOut() {
