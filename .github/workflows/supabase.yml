@@ -1,0 +1,78 @@
+name: Supabase
+
+# Applies the database migrations and settings in supabase/ to the hosted project.
+#
+# - Runs as a PREVIEW (changes nothing) on every push that touches supabase/ and
+#   whenever it's started by hand with "apply" unticked.
+# - Only changes the hosted project when started by hand from the Actions tab
+#   with "apply" ticked.
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   SUPABASE_ACCESS_TOKEN  a personal access token scoped to this project
+#   SUPABASE_DB_PASSWORD   the project's database password
+
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/**', '.github/workflows/supabase.yml']
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Apply the changes to the hosted project (leave unticked for a preview)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: supabase
+  cancel-in-progress: false
+
+env:
+  PROJECT_REF: emkhzusppbpreptdbmyu
+  SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+  SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+  SUPABASE_TELEMETRY_DISABLED: '1'
+  # Public values (the same ones the app ships with)
+  VITE_SUPABASE_URL: https://emkhzusppbpreptdbmyu.supabase.co
+  VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_Z4nFb-uamrMbib69zMjfjA_2hAIFVGm
+
+jobs:
+  supabase:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Check the secrets are set
+        run: |
+          ok=true
+          [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "::error::Repository secret SUPABASE_ACCESS_TOKEN is missing"; ok=false; }
+          [ -n "$SUPABASE_DB_PASSWORD" ] || { echo "::error::Repository secret SUPABASE_DB_PASSWORD is missing"; ok=false; }
+          $ok && echo "Both secrets are set."
+
+      - name: Link the project
+        run: npx supabase link --project-ref "$PROJECT_REF"
+
+      - name: "Preview: migrations already applied vs. waiting"
+        run: npx supabase migration list --remote --password "$SUPABASE_DB_PASSWORD"
+
+      - name: "Preview: database changes"
+        run: npx supabase db push --remote --dry-run --password "$SUPABASE_DB_PASSWORD"
+
+      - name: "Preview: settings changes"
+        run: npx supabase config diff
+
+      - name: Apply database changes
+        if: github.event_name == 'workflow_dispatch' && inputs.apply
+        run: npx supabase db push --remote --yes --password "$SUPABASE_DB_PASSWORD"
+
+      - name: Apply settings changes
+        if: github.event_name == 'workflow_dispatch' && inputs.apply
+        run: npx supabase config push --yes
+
+      - name: Check the app can reach the database
+        if: github.event_name == 'workflow_dispatch' && inputs.apply
+        run: node scripts/check-supabase.mjs

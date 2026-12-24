@@ -1,5 +1,5 @@
 -- Minimal stand-in for the parts of Supabase the migration relies on:
--- the anon/authenticated roles, auth.users, auth.uid(), and Supabase's default grants.
+-- the anon/authenticated roles, auth.users, auth.uid(), and its current (explicit-grant) defaults.
 create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin bypassrls;
@@ -28,6 +28,8 @@ grant usage on schema auth to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;
 grant usage on schema public to anon, authenticated, service_role;
 
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+-- Current Supabase behaviour (all projects since 30 Oct 2026): new tables and functions in
+-- public are NOT granted to the API roles automatically, so the migrations must grant
+-- exactly what the app needs. Postgres also lets everyone run new functions by default;
+-- switch that off too so a missing grant fails the tests instead of passing silently.
+alter default privileges in schema public revoke execute on functions from public;

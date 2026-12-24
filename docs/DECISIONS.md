@@ -34,6 +34,14 @@ Short records of choices made while building v1, and why. Change any of them —
 - Rate limits: 20 codes and 10 new places per user per day.
 - User text is always rendered as text (never HTML). An end-to-end test posts `<b>1984</b>` as a code to check this.
 
+## Supabase
+
+- **Explicit grants.** Supabase stopped exposing new `public` tables and functions to the Data API automatically (new projects from 30 May 2026, all projects from 30 Oct 2026). `20261224061015_data_api_grants.sql` grants exactly what the app uses; the database tests run with no automatic grants, so a missing grant fails them.
+- **Publishable key** (`sb_publishable_…`) instead of the legacy anon key. It's public by design, so it's committed in `.env.example` and the workflows.
+- **Changes reach the hosted project through GitHub Actions**, not a local CLI: the workflow previews on every push and only applies when started by hand with "apply" ticked. Secrets live only in GitHub repository secrets.
+- **The access token is scoped** to this one project with the minimum permissions, not full account access.
+- **Login settings in `supabase/config.jsonc`:** email confirmation on, minimum password length 8, redirects for GitHub Pages and localhost. Settings the file doesn't declare stay as they are on the hosted project.
+
 ## Known limits (v1)
 
 - **GPS spoofing.** A determined user can fake their location. Ideas for later: require two independent confirmations, weight votes by account age/reputation, flag accounts that "teleport".

@@ -37,28 +37,39 @@ npm run dev
 
 Open http://localhost:5173. With no Supabase keys the app runs in **demo mode**: accounts and data stay in your browser, a few clearly labelled sample places appear near Harvard Yard, and a "Pretend I'm on site" switch lets you try the on-site features from anywhere.
 
-## Connect a real database (Supabase)
+## Connect the real database (Supabase)
 
-1. Create a free project at [supabase.com](https://supabase.com).
-2. **SQL Editor → New query**: paste the contents of `supabase/migrations/20261223000000_init.sql` and run it.
-   (Or with the [Supabase CLI](https://supabase.com/docs/guides/cli): `supabase link` then `supabase db push`.)
-3. **Authentication → Providers → Email**: make sure Email is enabled and **Confirm email** is on.
-4. **Authentication → URL Configuration**: set **Site URL** to where the app is hosted (and add `http://localhost:5173` to **Redirect URLs** for development).
-5. **Project Settings → API**: copy the Project URL and the `anon` public key into a `.env` file:
-   ```bash
-   cp .env.example .env
-   # then fill in VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY
-   ```
-6. Restart `npm run dev`. The demo bar disappears and sign-up sends a real confirmation email.
+This repo is set up for the Supabase project `emkhzusppbpreptdbmyu`. Everything about the database lives in `supabase/`:
 
-The `anon` key is meant to be public — the database's row-level security does the protecting. **Never** put the `service_role` key in this app or commit it.
+- `supabase/migrations/`: the schema, security rules, functions and grants, applied in order
+- `supabase/config.jsonc`: login settings pushed to the project (email confirmation on, minimum password length 8, allowed redirect URLs)
+
+**Run the app against it locally:**
+
+```bash
+cp .env.example .env   # project URL and publishable key, both public by design
+npm run dev
+```
+
+The demo bar disappears and sign-up sends real confirmation emails. The publishable key is meant to be public; the database's row-level security does the protecting. **Never** put the secret key (`sb_secret_…`) or the database password in this app or commit them.
+
+**Apply database and settings changes** with the **Supabase** GitHub Actions workflow (`.github/workflows/supabase.yml`), so you don't need the CLI on your own computer:
+
+1. One-time: add two repository secrets under *Settings → Secrets and variables → Actions*: `SUPABASE_ACCESS_TOKEN` (a [personal access token](https://supabase.com/dashboard/account/tokens) scoped to this project: Project settings, API keys and API key secrets read-only, Auth config read-write) and `SUPABASE_DB_PASSWORD`.
+2. Add a migration with `npx supabase migration new <name>`, write the SQL, and run `npm run test:db`.
+3. Push. The workflow runs a **preview** (which migrations would run, which settings would change) and changes nothing.
+4. To apply: *Actions → Supabase → Run workflow*, tick **apply**. It pushes migrations and settings, then runs `scripts/check-supabase.mjs` to confirm the app can read the database.
+
+Supabase no longer exposes new tables to the app automatically, so every new table or function needs an explicit `grant` in its migration (see `20261224061015_data_api_grants.sql`). The database tests run without automatic grants, so a missing grant fails them.
+
+**Email:** until you set up a custom SMTP sender (*Authentication → Emails → SMTP Settings* in Supabase, e.g. Resend's free tier), Supabase only sends sign-up emails to members of your Supabase team, at a very low rate. Fine for testing yourself; needed before friends can sign up.
 
 ## Try it on your phone
 
 Browsers only allow location on `https://` pages (or `localhost`), so for real on-site testing, deploy it:
 
-- **GitHub Pages:** push to GitHub, then *Settings → Pages → Source: GitHub Actions*. Add repository **variables** (*Settings → Secrets and variables → Actions → Variables*) `SUPABASE_URL` and `SUPABASE_ANON_KEY`, and run the **Deploy to GitHub Pages** workflow from the Actions tab. Add the Pages URL to Supabase's Site URL / Redirect URLs.
-- **Netlify / Vercel:** import the repo; build command `npm run build`, output folder `dist`, and set the two `VITE_` variables.
+- **GitHub Pages:** *Settings → Pages → Source: GitHub Actions*, then run the **Deploy to GitHub Pages** workflow from the Actions tab. The site is https://kennethchen416.github.io/poop-finder/ (already an allowed login redirect).
+- **Netlify / Vercel:** import the repo; build command `npm run build`, output folder `dist`, and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` from `.env.example`. Add the site's URL to `additional_redirect_urls` in `supabase/config.jsonc`.
 
 ## Moderation
 
@@ -77,7 +88,7 @@ Reports are only readable by project admins. In the Supabase dashboard:
 | `npm run test:api` | The app's Supabase code against a real PostgREST server (the REST layer Supabase uses) | `POSTGREST_BIN=/path/to/postgrest` ([download](https://github.com/PostgREST/postgrest/releases)) |
 | `npm run test:e2e` | The built app in a phone-sized browser: every main flow | `npx playwright install chromium` once |
 
-GitHub Actions runs all four on every push (`.github/workflows/ci.yml`).
+GitHub Actions runs all four on every push (`.github/workflows/ci.yml`). `node scripts/check-supabase.mjs` checks the live project (read-only).
 
 ## Project layout
 
@@ -88,7 +99,8 @@ src/config.js              settings (presence radius, map defaults, env vars)
 src/lib/                   pure logic, unit-tested (osm, geo, codes, reviews, validate, places, errors)
 src/data/                  backends: supabaseBackend.js (real) and demoBackend.js (in-browser)
 src/ui/                    map, place sheet, DOM helpers, geolocation
-supabase/migrations/       database schema, security rules and functions
+supabase/migrations/       database schema, security rules, functions and grants
+supabase/config.jsonc      login settings pushed to the hosted project
 tests/                     unit/, db/, api/, e2e/
 docs/DECISIONS.md          why things are the way they are
 PROGRESS.md                status and next steps

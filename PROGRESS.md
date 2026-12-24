@@ -21,7 +21,10 @@ _Last updated: 2026-12-24_
 
 ### Needs you
 - [x] GitHub repo created and `main` pushed
-- [ ] Create a Supabase project and run the migration (README → "Connect a real database")
+- [x] Supabase project created (`emkhzusppbpreptdbmyu`); repo wired to it (publishable key, grants migration, login config, Supabase workflow)
+- [ ] Add repo secrets `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD`, review the workflow preview, then apply
+- [ ] Turn on GitHub Pages and deploy
+- [ ] Custom SMTP sender (e.g. Resend) before other people sign up
 - [ ] Decide the licence for user-contributed data (codes/reviews). Suggestion: ODbL, to match OpenStreetMap
 - [x] Name: Poop Finder (repo: github.com/kennethchen416/poop-finder)
 

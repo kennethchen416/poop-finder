@@ -21,8 +21,8 @@ const pos = (position) => ({
   p_accuracy_m: position?.accuracy ?? null,
 });
 
-export function createSupabaseBackend({ url, anonKey, client } = {}) {
-  const supabase = client ?? createClient(url, anonKey, { auth: { persistSession: true, detectSessionInUrl: true } });
+export function createSupabaseBackend({ url, key, client } = {}) {
+  const supabase = client ?? createClient(url, key, { auth: { persistSession: true, detectSessionInUrl: true } });
   const listeners = new Set();
   let user = null;
 

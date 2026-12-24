@@ -248,8 +248,7 @@ describe.skipIf(!DATABASE_URL)('database schema and security', () => {
     });
 
     it('keeps individual votes private', async () => {
-      const rows = await as('anon', async (c) => (await c.query('select * from public.code_votes')).rows);
-      expect(rows).toHaveLength(0);
+      await expectError(as('anon', (c) => c.query('select * from public.code_votes')), /permission denied/);
       const own = await as('bob', async (c) => (await c.query('select * from public.code_votes')).rows);
       expect(own.every((r) => r.user_id === users.bob)).toBe(true);
     });

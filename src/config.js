@@ -3,10 +3,11 @@
 const env = (typeof import.meta !== 'undefined' && import.meta.env) || {};
 
 export const SUPABASE_URL = env.VITE_SUPABASE_URL || '';
-export const SUPABASE_ANON_KEY = env.VITE_SUPABASE_ANON_KEY || '';
+/** The publishable key (sb_publishable_…) is meant to be public; row-level security protects the data. */
+export const SUPABASE_KEY = env.VITE_SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_ANON_KEY || '';
 
 /** 'supabase' when keys are configured, otherwise 'demo' (data stays in this browser). */
-export const BACKEND_MODE = SUPABASE_URL && SUPABASE_ANON_KEY ? 'supabase' : 'demo';
+export const BACKEND_MODE = SUPABASE_URL && SUPABASE_KEY ? 'supabase' : 'demo';
 
 /**
  * Presence rules for posting, confirming and changing codes.

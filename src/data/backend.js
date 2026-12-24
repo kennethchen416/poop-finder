@@ -1,4 +1,4 @@
-import { BACKEND_MODE, SUPABASE_URL, SUPABASE_ANON_KEY } from '../config.js';
+import { BACKEND_MODE, SUPABASE_URL, SUPABASE_KEY } from '../config.js';
 import { createDemoBackend } from './demoBackend.js';
 
 /**
@@ -8,7 +8,7 @@ import { createDemoBackend } from './demoBackend.js';
 export async function createBackend() {
   if (BACKEND_MODE === 'supabase') {
     const { createSupabaseBackend } = await import('./supabaseBackend.js');
-    return createSupabaseBackend({ url: SUPABASE_URL, anonKey: SUPABASE_ANON_KEY });
+    return createSupabaseBackend({ url: SUPABASE_URL, key: SUPABASE_KEY });
   }
   return createDemoBackend();
 }
