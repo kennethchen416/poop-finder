@@ -51,4 +51,15 @@ nothing published, every change tested. Needs-approval items are listed in the P
 - [x] Nearby list (closest bathrooms by distance, walking time, back to list) — unit + 3 e2e tests
 - [x] Open-now status from opening hours (common OSM formats; unknown formats show raw hours) — 8 unit tests
 - [x] Forgot password, set new password from reset link, change password, resend confirmation email — 5 unit + 1 e2e test
-- [ ] Verify (unit, db, api, e2e, CI), update preview, PR + morning report
+- [x] Selected pin stays visible beside the details panel (bug found by a new layout test on CI)
+- [x] Password-reset return can't be missed during start-up (bug found in review; unit test added)
+- [x] Verified: 51 unit, 33 database, 9 API (PostgREST), 18 browser tests locally; CI green on the branch
+- [x] Preview updated (demo mode); pull request opened with the morning report
+
+### State at the end of the night
+- Supabase: both migrations applied to the live project; read-only connection check passed.
+  Login settings (site URL, redirect URLs, min password 8) still need setting by hand — see README.
+- `main` history rewritten so every commit is authored by kennethchen416; the original is on
+  `backup/main-before-rewrite` (identical files).
+- Branch `overnight-improvements` holds tonight's work, waiting for review/merge.
+- GitHub Pages not turned on yet (needs the owner's OK).
