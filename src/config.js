@@ -1,0 +1,33 @@
+// App-wide settings. Values starting with VITE_ come from a .env file (see .env.example).
+
+const env = (typeof import.meta !== 'undefined' && import.meta.env) || {};
+
+export const SUPABASE_URL = env.VITE_SUPABASE_URL || '';
+export const SUPABASE_ANON_KEY = env.VITE_SUPABASE_ANON_KEY || '';
+
+/** 'supabase' when keys are configured, otherwise 'demo' (data stays in this browser). */
+export const BACKEND_MODE = SUPABASE_URL && SUPABASE_ANON_KEY ? 'supabase' : 'demo';
+
+/**
+ * Presence rules for posting, confirming and changing codes.
+ * Must match presence_radius_m() and max_accuracy_m() in the SQL migration
+ * (tests/db/schema.test.js checks this).
+ */
+export const PRESENCE_RADIUS_M = 150;
+export const MAX_ACCURACY_M = 100;
+
+/** A code with no on-site confirmation for this long is shown as "may be outdated". */
+export const CODE_STALE_DAYS = 60;
+
+/** Don't query OpenStreetMap below this zoom (the area would be too large). */
+export const MIN_FETCH_ZOOM = 14;
+
+export const OVERPASS_URL = env.VITE_OVERPASS_URL || 'https://overpass-api.de/api/interpreter';
+
+export const TILE_URL = env.VITE_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+export const TILE_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
+/** Map starts here when location isn't available (Harvard Yard). */
+export const DEFAULT_CENTER = [42.3744, -71.1169];
+export const DEFAULT_ZOOM = 16;

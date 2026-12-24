@@ -1,0 +1,26 @@
+{
+  "name": "bathroom-map",
+  "version": "1.0.0",
+  "description": "Open-source map of public and door-code bathrooms, with on-site code verification and reviews",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test:db": "bash scripts/test-db.sh"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "leaflet": "^1.9.4"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0",
+    "pg": "^8.23.1",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
+  },
+  "type": "module"
+}
