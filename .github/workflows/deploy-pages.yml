@@ -1,8 +1,11 @@
 name: Deploy to GitHub Pages
 
-# Run manually from the Actions tab once Pages is set to "GitHub Actions" in Settings → Pages.
+# Publishes the site on every push to main (e.g. merging a pull request), and can be run by hand
+# from the Actions tab. Needs Settings → Pages → Source: "GitHub Actions".
 # The Supabase URL and publishable key below are public by design (row-level security protects the data).
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:

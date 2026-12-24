@@ -24,7 +24,7 @@ _Last updated: 2026-12-24_
 - [x] Supabase project created (`emkhzusppbpreptdbmyu`); repo wired to it (publishable key, grants migration, login config, Supabase workflow)
 - [x] Repo secrets added; both migrations applied to the hosted database (2026-12-24); live read-only check passes
 - [ ] Login settings (site URL, redirect URLs, min password length 8): token lacks permission for `config push` — set them in the dashboard or widen the token
-- [ ] Turn on GitHub Pages and deploy
+- [x] Published on GitHub Pages: https://kennethchen416.github.io/poop-finder/ (redeploys on every merge to main)
 - [ ] Custom SMTP sender (e.g. Resend) before other people sign up
 - [ ] Decide the licence for user-contributed data (codes/reviews). Suggestion: ODbL, to match OpenStreetMap
 - [x] Name: Poop Finder (repo: github.com/kennethchen416/poop-finder)
@@ -58,8 +58,8 @@ nothing published, every change tested. Needs-approval items are listed in the P
 
 ### State at the end of the night
 - Supabase: both migrations applied to the live project; read-only connection check passed.
-  Login settings (site URL, redirect URLs, min password 8) still need setting by hand — see README.
+  Login settings (site URL, redirect URLs, min password 8) set by hand on 2026-12-24 and confirmed by the workflow's config diff.
 - `main` history rewritten so every commit is authored by kennethchen416; the original is on
   `backup/main-before-rewrite` (identical files).
 - Branch `overnight-improvements` holds tonight's work, waiting for review/merge.
-- GitHub Pages not turned on yet (needs the owner's OK).
+- PR #1 merged; GitHub Pages published on 2026-12-24.

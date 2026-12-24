@@ -42,3 +42,13 @@ test('selected pin stays visible beside the panel', async ({ page }) => {
     await page.getByRole('button', { name: 'Close details' }).click();
   }
 });
+
+// Elements toggled with the hidden attribute must really disappear, even when their
+// class sets a display value. (The demo bar showed on the live site because of this.)
+test('hidden attribute always hides', async ({ page }) => {
+  await openApp(page);
+  for (const id of ['demo-bar', 'status', 'sheet', 'toast']) {
+    await page.evaluate((i) => { document.getElementById(i).hidden = true; }, id);
+    await expect(page.locator(`#${id}`), id).toBeHidden();
+  }
+});
