@@ -1,3 +1,5 @@
+import { distanceMeters } from './geo.js';
+
 // Combining OpenStreetMap bathrooms with our own data (codes, reviews, user-added spots).
 
 /**
@@ -77,4 +79,24 @@ export function markerKind(place) {
 
 export function directionsUrl(place) {
   return `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lon}&travelmode=walking`;
+}
+
+/**
+ * Closest places to an origin, nearest first.
+ * @param {Array<object>} places merged places
+ * @param {{lat:number, lon:number}} origin
+ * @returns {Array<{place: object, distance: number}>}
+ */
+export function nearestPlaces(places, origin, { limit = 30, filter = 'all' } = {}) {
+  return places
+    .filter((p) => matchesFilter(p, filter))
+    .map((place) => ({ place, distance: distanceMeters(origin, place) }))
+    .sort((a, b) => a.distance - b.distance)
+    .slice(0, limit);
+}
+
+/** Rough walking time at about 80 m a minute: "1 min walk", "12 min walk". */
+export function walkingTime(meters) {
+  const minutes = Math.max(1, Math.round(meters / 80));
+  return `${minutes} min walk`;
 }

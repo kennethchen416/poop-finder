@@ -22,7 +22,8 @@ _Last updated: 2026-12-24_
 ### Needs you
 - [x] GitHub repo created and `main` pushed
 - [x] Supabase project created (`emkhzusppbpreptdbmyu`); repo wired to it (publishable key, grants migration, login config, Supabase workflow)
-- [ ] Add repo secrets `SUPABASE_ACCESS_TOKEN` and `SUPABASE_DB_PASSWORD`, review the workflow preview, then apply
+- [x] Repo secrets added; both migrations applied to the hosted database (2026-12-24); live read-only check passes
+- [ ] Login settings (site URL, redirect URLs, min password length 8): token lacks permission for `config push` — set them in the dashboard or widen the token
 - [ ] Turn on GitHub Pages and deploy
 - [ ] Custom SMTP sender (e.g. Resend) before other people sign up
 - [ ] Decide the licence for user-contributed data (codes/reviews). Suggestion: ODbL, to match OpenStreetMap
@@ -47,7 +48,7 @@ _Last updated: 2026-12-24_
 Rules for this session: work on a branch (main untouched), nothing applied to Supabase,
 nothing published, every change tested. Needs-approval items are listed in the PR.
 
-- [ ] Nearby list (closest bathrooms by distance)
-- [ ] Open-now status from opening hours
+- [x] Nearby list (closest bathrooms by distance, walking time, back to list) — unit + 3 e2e tests
+- [x] Open-now status from opening hours (common OSM formats; unknown formats show raw hours) — 8 unit tests
 - [ ] Forgot password + resend confirmation email
 - [ ] Verify (unit, db, api, e2e, CI), update preview, PR + morning report

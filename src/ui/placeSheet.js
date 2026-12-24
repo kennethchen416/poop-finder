@@ -4,10 +4,13 @@ import { summarizeReviews, stars } from '../lib/reviews.js';
 import { ACCESS_LABELS, directionsUrl } from '../lib/places.js';
 import { osmUrl } from '../lib/osm.js';
 import { PRESENCE_RADIUS_M } from '../config.js';
+import { openLabel } from '../lib/hours.js';
 
 function detailChips(place) {
   const d = place.details ?? {};
   const chips = [h('span', { class: `chip chip--${place.access}` }, ACCESS_LABELS[place.access] ?? 'Access unknown')];
+  const hours = openLabel(d.openingHours);
+  if (hours) chips.push(h('span', { class: `chip ${hours.open ? 'chip--open' : 'chip--closed'}` }, hours.text));
   if (d.fee === true) chips.push(h('span', { class: 'chip' }, 'Fee'));
   if (d.fee === false && place.access === 'public') chips.push(h('span', { class: 'chip' }, 'Free'));
   if (d.wheelchair === true) chips.push(h('span', { class: 'chip' }, '♿ Accessible'));
@@ -122,6 +125,7 @@ export function renderPlaceSheet(container, { place, codes, reviews, loading, er
 
   const parts = [
     h('div', { class: 'sheet-grip', 'aria-hidden': 'true' }),
+    handlers.onBack ? h('button', { type: 'button', class: 'link-btn small back-btn', onClick: handlers.onBack }, '‹ Nearby list') : null,
     h(
       'header',
       { class: 'sheet-head' },

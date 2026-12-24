@@ -2,10 +2,11 @@ import './styles.css';
 import { createBackend } from './data/backend.js';
 import { createMapView } from './ui/mapView.js';
 import { renderPlaceSheet } from './ui/placeSheet.js';
+import { renderNearbySheet } from './ui/nearbySheet.js';
 import { getPosition } from './ui/location.js';
 import { h, toast, hideToast, openFormDialog, closeDialog, field, starPicker } from './ui/dom.js';
 import { fetchOsmPlaces } from './lib/osm.js';
-import { mergePlaces, matchesFilter, FILTERS } from './lib/places.js';
+import { mergePlaces, matchesFilter, FILTERS, nearestPlaces } from './lib/places.js';
 import { checkPresence, snapBbox, bboxKey } from './lib/geo.js';
 import { AppError } from './lib/errors.js';
 import { REPORT_KINDS, LIMITS } from './lib/validate.js';
@@ -18,7 +19,9 @@ const state = {
   user: null,
   places: [],
   filter: 'all',
-  selected: null, // { place, codes, reviews, loading, error }
+  selected: null, // { place, codes, reviews, loading, error, fromList }
+  nearbyOpen: false,
+  myPosition: null, // last location fix { lat, lon, accuracy, at }
   osmCache: new Map(),
   loadSeq: 0,
   osmAbort: null,
@@ -68,6 +71,7 @@ async function refresh() {
     if (fresh) state.selected.place = { ...fresh, appId: fresh.appId ?? state.selected.place.appId };
   }
   renderMarkers();
+  if (state.nearbyOpen && !state.selected) renderSheet();
 
   const problems = [];
   if (osm.status === 'rejected') problems.push(osm.reason?.message || 'Couldn’t load OpenStreetMap data.');
@@ -92,6 +96,7 @@ function renderFilters() {
           state.filter = key;
           renderFilters();
           renderMarkers();
+          if (state.nearbyOpen && !state.selected) renderSheet();
           const shown = state.places.filter((p) => matchesFilter(p, key)).length;
           setStatus(shown ? null : `No bathrooms match “${label}” here`);
         },
@@ -104,8 +109,8 @@ function renderFilters() {
 // Place details sheet
 // ---------------------------------------------------------------------------
 
-async function selectPlace(place) {
-  state.selected = { place, codes: null, reviews: null, loading: Boolean(place.appId), error: null };
+async function selectPlace(place, { fromList = false } = {}) {
+  state.selected = { place, codes: null, reviews: null, loading: Boolean(place.appId), error: null, fromList };
   renderSheet();
   renderMarkers();
   view.panIntoView(place);
@@ -132,14 +137,63 @@ async function reloadSelected() {
 
 function closeSheet() {
   state.selected = null;
+  state.nearbyOpen = false;
   $('sheet').hidden = true;
   renderMarkers();
+}
+
+function backToList() {
+  state.selected = null;
+  renderSheet();
+  renderMarkers();
+}
+
+function rememberPosition(pos) {
+  state.myPosition = { ...pos, at: Date.now() };
+  view.showMe(pos);
+}
+
+/** Show the closest bathrooms, from your location if we have a recent fix, else the map centre. */
+async function openNearby() {
+  state.selected = null;
+  state.nearbyOpen = true;
+  renderSheet();
+  renderMarkers();
+  if (!state.myPosition || Date.now() - state.myPosition.at > 5 * 60 * 1000) {
+    try {
+      const pos = await getPosition({ timeout: 10000, maximumAge: 60000 });
+      rememberPosition(pos);
+      view.flyTo(pos.lat, pos.lon, 16);
+    } catch {
+      /* no location: the list uses the map centre */
+    }
+  }
+  if (view.getZoom() < MIN_FETCH_ZOOM) view.flyTo(view.getCenter().lat, view.getCenter().lng, 15);
+  if (state.nearbyOpen && !state.selected) renderSheet();
 }
 
 function renderSheet() {
   const sel = state.selected;
   const sheet = $('sheet');
   if (!sel) {
+    if (state.nearbyOpen) {
+      sheet.hidden = false;
+      const recent = state.myPosition && Date.now() - state.myPosition.at < 5 * 60 * 1000;
+      const c = view.getCenter();
+      const origin = recent ? state.myPosition : { lat: c.lat, lon: c.lng };
+      renderNearbySheet(sheet, {
+        rows: nearestPlaces(state.places, origin, { filter: state.filter }),
+        fromMe: Boolean(recent),
+        filter: state.filter,
+        loading: !$('status').hidden && $('status').textContent.startsWith('Loading'),
+        onSelect: (place) => {
+          selectPlace(place, { fromList: true });
+          view.flyTo(place.lat, place.lon);
+        },
+        onClose: closeSheet,
+      });
+      return;
+    }
     sheet.hidden = true;
     return;
   }
@@ -149,6 +203,7 @@ function renderSheet() {
     user: state.user,
     handlers: {
       onClose: closeSheet,
+      onBack: sel.fromList ? backToList : null,
       onAddCode: () => requireSignIn(() => openCodeDialog(sel.place)),
       onChangeCode: (code) => requireSignIn(() => openCodeDialog(sel.place, code)),
       onVote: (code, works) => requireSignIn(() => vote(sel.place, code, works)),
@@ -171,7 +226,7 @@ async function positionAt(place) {
   toast('Checking your location…', { sticky: true });
   try {
     const pos = await getPosition();
-    view.showMe(pos);
+    rememberPosition(pos);
     const check = checkPresence(pos, place);
     if (!check.ok) throw new AppError(check.reason, check.distance ?? check.accuracy ?? null);
     return pos;
@@ -330,7 +385,7 @@ function openAddPlaceDialog() {
         position = { lat: c.lat, lon: c.lng, accuracy: 10 };
       } else {
         position = await getPosition();
-        view.showMe(position);
+        rememberPosition(position);
       }
       const id = await state.backend.addPlace({ name: data.get('name'), access: data.get('access'), position });
       toast('Bathroom added. Add a code or review next.', { tone: 'good' });
@@ -449,7 +504,7 @@ async function locateMe({ quiet = false } = {}) {
   try {
     if (!quiet) toast('Finding you…', { sticky: true });
     const pos = await getPosition({ timeout: 10000, maximumAge: 30000 });
-    view.showMe(pos);
+    rememberPosition(pos);
     view.flyTo(pos.lat, pos.lon, 17);
     if (!quiet) hideToast();
   } catch (err) {
@@ -474,6 +529,7 @@ async function start() {
   $('about-btn').addEventListener('click', openAboutDialog);
   $('locate-btn').addEventListener('click', () => locateMe());
   $('add-btn').addEventListener('click', () => requireSignIn(openAddPlaceDialog));
+  $('nearby-btn').addEventListener('click', openNearby);
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && state.selected && !$('dialog').open) closeSheet();
   });
