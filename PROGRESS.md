@@ -41,3 +41,13 @@ _Last updated: 2026-12-24_
 - `npm install && npm run dev` — runs in demo mode
 - `npm test`, `npm run test:db`, `POSTGREST_BIN=… npm run test:api`, `npm run test:e2e`
 - Decisions and their reasons: `docs/DECISIONS.md`
+
+## Overnight log (2026-12-24, branch `overnight-improvements`)
+
+Rules for this session: work on a branch (main untouched), nothing applied to Supabase,
+nothing published, every change tested. Needs-approval items are listed in the PR.
+
+- [ ] Nearby list (closest bathrooms by distance)
+- [ ] Open-now status from opening hours
+- [ ] Forgot password + resend confirmation email
+- [ ] Verify (unit, db, api, e2e, CI), update preview, PR + morning report
