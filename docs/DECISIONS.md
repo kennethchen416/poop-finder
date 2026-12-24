@@ -42,6 +42,13 @@ Short records of choices made while building v1, and why. Change any of them —
 - **The access token is scoped** to this one project with the minimum permissions, not full account access.
 - **Login settings in `supabase/config.jsonc`:** email confirmation on, minimum password length 8, redirects for GitHub Pages and localhost. Settings the file doesn't declare stay as they are on the hosted project.
 
+## Added overnight (2026-12-24)
+
+- **Nearby list** sorts the bathrooms already loaded for the visible map area by straight-line distance from your last location fix (within 5 minutes), otherwise from the map centre. Walking time assumes ~80 m/min. It follows the active filter.
+- **Open now** uses a small built-in parser for common OpenStreetMap `opening_hours` forms instead of the full `opening_hours` library (LGPL, large). Anything it doesn't understand shows the raw hours with no open/closed badge, so it never guesses. Public-holiday rules are skipped; times use the phone's clock (the user is assumed to be near the bathroom).
+- **Account recovery** uses Supabase's reset-password email; the link returns to the app, which asks for a new password. Reset requests never reveal whether an account exists. Users can also change their password and resend the confirmation email.
+- **Login settings** couldn't be pushed by the workflow: `supabase config push` needs Add-ons (read) and Project settings (read-write) on the token. Rather than widen the token unattended, the step now warns and the settings are documented for the dashboard.
+
 ## Known limits (v1)
 
 - **GPS spoofing.** A determined user can fake their location. Ideas for later: require two independent confirmations, weight votes by account age/reputation, flag accounts that "teleport".
