@@ -113,8 +113,16 @@ async function selectPlace(place, { fromList = false } = {}) {
   state.selected = { place, codes: null, reviews: null, loading: Boolean(place.appId), error: null, fromList };
   renderSheet();
   renderMarkers();
-  view.panIntoView(place);
+  view.panIntoView(place, coveredByPanel());
   await reloadSelected();
+}
+
+/** How much of the map the details panel hides: the bottom on phones, the right side on wide screens. */
+function coveredByPanel() {
+  const sheet = $('sheet').getBoundingClientRect();
+  const map = $('map').getBoundingClientRect();
+  if (!sheet.height) return {};
+  return window.innerWidth < 720 ? { bottom: Math.max(0, map.bottom - sheet.top) } : { right: Math.max(0, map.right - sheet.left) };
 }
 
 async function reloadSelected() {

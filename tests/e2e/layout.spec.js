@@ -23,3 +23,19 @@ test('layout fits the screen', async ({ page }, info) => {
   await expect(page.locator('dialog[open]')).toContainText('within 150 m');
   await page.screenshot({ path: `artifacts/layout-${info.project.name}-about.png` });
 });
+
+// The selected pin must not end up hidden under the details panel.
+test('selected pin stays visible beside the panel', async ({ page }) => {
+  await openApp(page);
+  for (const name of ['Sample: Corner Café', 'Cambridge Common restroom', 'Public restroom']) {
+    // Select without a real tap: after a pan the next pin may sit under the toolbar, which is the point of the test.
+    await pin(page, name).dispatchEvent('click');
+    await page.waitForTimeout(700); // pan animation
+    const marker = await pin(page, name).boundingBox();
+    const sheet = await page.locator('#sheet').boundingBox();
+    const vp = page.viewportSize();
+    if (vp.width < 720) expect(marker.y + marker.height, name).toBeLessThanOrEqual(sheet.y);
+    else expect(marker.x + marker.width, name).toBeLessThanOrEqual(sheet.x);
+    await page.getByRole('button', { name: 'Close details' }).click();
+  }
+});

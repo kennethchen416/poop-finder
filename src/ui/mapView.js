@@ -94,16 +94,18 @@ export function createMapView(el, { onSelect, onMove }) {
       map.flyTo([lat, lon], Math.max(zoom ?? map.getZoom(), 16), { duration: 0.6 });
     },
 
-    panIntoView(place) {
+    /**
+     * Pan so the place sits in the middle of the part of the map not covered by panels.
+     * @param {{bottom?: number, right?: number}} covered pixels hidden by the details panel
+     */
+    panIntoView(place, { bottom = 0, right = 0 } = {}) {
       const point = map.latLngToContainerPoint([place.lat, place.lon]);
       const size = map.getSize();
-      // Keep the selected pin visible above the bottom sheet on phones.
-      const sheetCovers = size.x < 720 ? size.y * 0.55 : 0;
-      if (point.y > size.y - sheetCovers - 40 || point.y < 60 || point.x < 20 || point.x > size.x - 20) {
-        const target = map.containerPointToLatLng([size.x / 2, (size.y - sheetCovers) / 2]);
-        const center = map.getCenter();
-        map.panTo([place.lat + (center.lat - target.lat), place.lon + (center.lng - target.lng)], { animate: true });
-      }
+      const visibleW = size.x - right;
+      const visibleH = size.y - bottom;
+      const margin = 40;
+      const inside = point.x >= margin && point.x <= visibleW - margin && point.y >= margin && point.y <= visibleH - margin;
+      if (!inside) map.panBy([point.x - visibleW / 2, point.y - visibleH / 2], { animate: true });
     },
   };
 }
