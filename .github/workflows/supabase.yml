@@ -71,7 +71,7 @@ jobs:
         run: npx supabase db push --remote="$DB_URL" --dry-run
 
       - name: "Preview: settings changes"
-        run: npx supabase config diff --debug
+        run: npx supabase config diff
 
       - name: Apply database changes
         if: github.event_name == 'workflow_dispatch' && inputs.apply
