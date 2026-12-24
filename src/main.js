@@ -9,7 +9,7 @@ import { mergePlaces, matchesFilter, FILTERS } from './lib/places.js';
 import { checkPresence, snapBbox, bboxKey } from './lib/geo.js';
 import { AppError } from './lib/errors.js';
 import { REPORT_KINDS, LIMITS } from './lib/validate.js';
-import { MIN_FETCH_ZOOM, PRESENCE_RADIUS_M } from './config.js';
+import { MIN_FETCH_ZOOM, PRESENCE_RADIUS_M, OFFLINE_PREVIEW } from './config.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -37,6 +37,7 @@ function setStatus(text) {
 }
 
 async function loadOsm(bbox) {
+  if (OFFLINE_PREVIEW) return [];
   const key = bboxKey(bbox);
   if (state.osmCache.has(key)) return state.osmCache.get(key);
   state.osmAbort?.abort();
@@ -213,7 +214,7 @@ async function vote(place, code, works) {
 
 function openCodeDialog(place, replacing = null) {
   const codeInput = h('input', {
-    name: 'code', type: 'text', required: true, maxlength: LIMITS.code, autocomplete: 'off', autocapitalize: 'characters',
+    name: 'code', type: 'text', required: true, maxlength: LIMITS.code, autocomplete: 'off', autocapitalize: 'off',
     spellcheck: 'false', class: 'input-code', placeholder: 'e.g. 1234#',
   });
   const noteInput = h('input', { name: 'note', type: 'text', maxlength: LIMITS.note, placeholder: 'Optional — e.g. "women’s room", "ask for receipt"' });
@@ -468,6 +469,7 @@ async function start() {
 
   view = createMapView($('map'), { onSelect: selectPlace, onMove: refresh });
   $('demo-bar').hidden = state.backend.mode !== 'demo';
+  if (OFFLINE_PREVIEW) $('demo-bar').querySelector('span').append(' · preview: no map or OpenStreetMap data');
   $('account-btn').addEventListener('click', () => (state.user ? openAccountDialog() : openAuthDialog('signin')));
   $('about-btn').addEventListener('click', openAboutDialog);
   $('locate-btn').addEventListener('click', () => locateMe());

@@ -1,0 +1,50 @@
+# Decisions
+
+Short records of choices made while building v1, and why. Change any of them — just update this file.
+
+## Product
+
+**Web app first, phone-first layout.** No app-store review, one codebase, installable from the browser. The map fills the screen; details open in a bottom sheet (side panel on desktop).
+
+**OpenStreetMap for locations, our own database for codes and reviews.** OSM already maps many bathrooms and anyone can improve it. Door codes change often and need verification, which doesn't fit OSM, so they live in our database. Users can also add a bathroom that isn't on OSM (placed at their current position).
+
+**"Verification" = on-site confirmation by someone else.** A code posted by one person is "Not verified yet" until a *different* signed-in user confirms it within 150 m. Authors can't verify their own codes. Each user has one vote per code (they can change it; re-confirming refreshes the date).
+
+**The most recent on-site check wins.** If the last check was "didn't work", the code shows "Reported not working" even if older checks said it worked. Codes change, so recency matters more than totals.
+
+**Location rules (your request: "you must be at the location").** Posting a code, confirming/denying, reporting a change and adding a new bathroom require a location fix with accuracy ±100 m or better, within 150 m of the bathroom. 150 m allows for GPS drift indoors and big buildings; tighten it in `presence_radius_m()` (SQL) and `PRESENCE_RADIUS_M` (`src/config.js`) — a test fails if they disagree.
+
+**Reviews don't need location.** People often review after leaving. Ratings: cleanliness and overall quality, 1–5, optional comment (≤500 chars). One review per person per place; editing replaces it.
+
+**Viewing is open; writing needs an account with a confirmed email.** Supabase blocks sign-in until the email is confirmed, so every write comes from a confirmed address.
+
+**Scope rule for codes.** Only customer/public restrooms. The form requires ticking "not a home, office, dorm or staff-only room". Businesses can request removal without an account; moderators set `codes_hidden`.
+
+## Privacy
+
+- We never store users' coordinates. The server computes the distance and keeps only that number.
+- Emails are never shown. Default display names are `user-xxxxxx`, never derived from the email; display names can't contain `@`.
+- Individual votes are private (only counts are public).
+- Reports (which may include a business email) are readable only by admins.
+
+## Security
+
+- All rules are enforced in PostgreSQL (row-level security + `security definer` functions with an empty `search_path`). The app's own checks are only there to give faster, friendlier messages.
+- Tables `places`, `codes`, `code_votes` can't be written directly — only through `ensure_osm_place`, `add_place`, `submit_code`, `vote_code`.
+- Rate limits: 20 codes and 10 new places per user per day.
+- User text is always rendered as text (never HTML). An end-to-end test posts `<b>1984</b>` as a code to check this.
+
+## Known limits (v1)
+
+- **GPS spoofing.** A determined user can fake their location. Ideas for later: require two independent confirmations, weight votes by account age/reputation, flag accounts that "teleport".
+- **OSM coordinates are trusted from the client** the first time a place is saved (`ensure_osm_place`). A malicious client could save an OSM id with wrong coordinates. Fix later with a server-side check against Overpass (e.g. an Edge Function).
+- **Codes are public to anyone.** That's the point of the app, but it means businesses may object — hence the removal flow.
+- **No clustering** of pins; fine at zoom ≥ 14 where data loads. Add clustering if dense cities feel crowded.
+- **Map tiles and Overpass** use free public servers with fair-use limits (see README).
+
+## Tech
+
+- Plain JavaScript (ES modules) + Vite, no framework: easy to read and change; the UI is small.
+- Leaflet for the map (light, mature, works well on phones).
+- Supabase: Postgres + auth + auto-generated REST API with a generous free tier.
+- Demo backend mirrors the database rules in JavaScript so the app works with zero setup; unit tests run the same scenarios against both.

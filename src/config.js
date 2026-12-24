@@ -22,8 +22,12 @@ export const CODE_STALE_DAYS = 60;
 /** Don't query OpenStreetMap below this zoom (the area would be too large). */
 export const MIN_FETCH_ZOOM = 14;
 
+/** Preview build for sandboxed hosts: no OpenStreetMap requests, sample data only. */
+export const OFFLINE_PREVIEW = env.VITE_OFFLINE_PREVIEW === 'true';
+
 export const OVERPASS_URL = env.VITE_OVERPASS_URL || 'https://overpass-api.de/api/interpreter';
 
+/** Set to "none" to hide the base map. */
 export const TILE_URL = env.VITE_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 export const TILE_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';

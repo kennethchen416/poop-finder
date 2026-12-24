@@ -11,10 +11,18 @@ create table auth.users (
   raw_user_meta_data jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
+-- Same definition Supabase uses: works with PostgREST's request.jwt.claims and the older per-claim setting.
 create function auth.uid() returns uuid
 language sql stable as $$
-  select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+  select coalesce(
+    nullif(current_setting('request.jwt.claim.sub', true), ''),
+    (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')
+  )::uuid
 $$;
+
+-- PostgREST logs in as "authenticator" and switches to anon/authenticated per request.
+create role authenticator login noinherit;
+grant anon, authenticated to authenticator;
 
 grant usage on schema auth to anon, authenticated, service_role;
 grant execute on function auth.uid() to anon, authenticated, service_role;

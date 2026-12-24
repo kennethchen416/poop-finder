@@ -1,0 +1,40 @@
+# Progress
+
+_Last updated: 2026-12-24_
+
+## Status: v1 working in demo mode; ready for a Supabase project and a GitHub repo
+
+### Done
+- [x] Database schema with security rules (`supabase/migrations/20261223000000_init.sql`)
+  - places, codes, code_votes, reviews, reports, profiles
+  - On-site checks (150 m, ±100 m accuracy) for posting, verifying and changing codes and adding places
+  - Code changes keep history; authors can't verify their own codes; business removal (`codes_hidden`)
+- [x] Map of OpenStreetMap bathrooms (Overpass) merged with our data, filters, pin legend
+- [x] Bathroom sheet: codes with verification status, Works / Didn't work / Code changed, history
+- [x] Reviews: cleanliness + overall (1–5) + comment; edit/delete your own
+- [x] Accounts (email + password, email confirmation in Supabase mode)
+- [x] Report a problem / business removal request (no account needed)
+- [x] Add a bathroom at your current location
+- [x] Demo mode with in-browser data and "Pretend I'm on site"
+- [x] Tests: 35 unit, 33 database, 9 API (PostgREST), 12 browser — all passing
+- [x] CI workflow and manual GitHub Pages deploy workflow
+
+### Needs you
+- [ ] Create a GitHub repo and attach it to the chat (then push `main`)
+- [ ] Create a Supabase project and run the migration (README → "Connect a real database")
+- [ ] Decide the licence for user-contributed data (codes/reviews). Suggestion: ODbL, to match OpenStreetMap
+- [ ] Pick a real name for the app (it's "Bathroom Map" for now)
+
+### Next ideas (in rough priority order)
+1. Test on a real phone over https (GitHub Pages) with real Supabase
+2. Pin clustering for dense areas
+3. Stronger anti-spoofing: two confirmations to verify, reputation weighting
+4. Server-side check of OSM coordinates in `ensure_osm_place`
+5. Moderator view inside the app (instead of the Supabase dashboard)
+6. Offline support (service worker) and "last viewed" codes cached for spotty signal
+7. Search by place name / address
+
+## How to resume
+- `npm install && npm run dev` — runs in demo mode
+- `npm test`, `npm run test:db`, `POSTGREST_BIN=… npm run test:api`, `npm run test:e2e`
+- Decisions and their reasons: `docs/DECISIONS.md`

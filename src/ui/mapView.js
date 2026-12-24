@@ -24,7 +24,7 @@ function icon(place, selected) {
 export function createMapView(el, { onSelect, onMove }) {
   const map = L.map(el, { zoomControl: false, attributionControl: true }).setView(DEFAULT_CENTER, DEFAULT_ZOOM);
   L.control.zoom({ position: 'bottomleft' }).addTo(map);
-  L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIBUTION }).addTo(map);
+  if (TILE_URL !== 'none') L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIBUTION }).addTo(map);
 
   const layer = L.layerGroup().addTo(map);
   const markers = new Map(); // key -> { marker, sig }
