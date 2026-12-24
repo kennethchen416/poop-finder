@@ -27,6 +27,8 @@ test('layout fits the screen', async ({ page }, info) => {
 // The selected pin must not end up hidden under the details panel.
 test('selected pin stays visible beside the panel', async ({ page }) => {
   await openApp(page);
+  // Note: the panel grows after codes and reviews load (and its loading height depends on fonts),
+  // so the app pans for the panel's maximum height. This failed on CI before that fix.
   for (const name of ['Sample: Corner Café', 'Cambridge Common restroom', 'Public restroom']) {
     // Select without a real tap: after a pan the next pin may sit under the toolbar, which is the point of the test.
     await pin(page, name).dispatchEvent('click');

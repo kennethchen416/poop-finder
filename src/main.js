@@ -122,7 +122,11 @@ function coveredByPanel() {
   const sheet = $('sheet').getBoundingClientRect();
   const map = $('map').getBoundingClientRect();
   if (!sheet.height) return {};
-  return window.innerWidth < 720 ? { bottom: Math.max(0, map.bottom - sheet.top) } : { right: Math.max(0, map.right - sheet.left) };
+  if (window.innerWidth >= 720) return { right: Math.max(0, map.right - sheet.left) };
+  // The panel grows when codes and reviews finish loading, so use the tallest it can get.
+  const maxHeight = parseFloat(getComputedStyle($('sheet')).maxHeight);
+  const tallest = Number.isFinite(maxHeight) ? Math.max(sheet.height, maxHeight) : sheet.height;
+  return { bottom: Math.min(map.height, tallest) };
 }
 
 async function reloadSelected() {
