@@ -17,6 +17,7 @@
     "leaflet": "^1.9.4"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "jsdom": "^31.3.0",
     "pg": "^8.23.1",
     "vite": "^8.4.5",

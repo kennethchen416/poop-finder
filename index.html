@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#1f6feb" />
+    <meta name="description" content="Open-source map of public and door-code bathrooms, with on-site code checks and cleanliness reviews." />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>Bathroom Map</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icon.svg" alt="" width="24" height="24" />
+        <span>Bathroom Map</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="about-btn" class="icon-btn" type="button" aria-label="About and rules">?</button>
+        <button id="account-btn" class="btn btn-small" type="button">Sign in</button>
+      </div>
+    </header>
+
+    <div id="demo-bar" class="demo-bar" hidden>
+      <span><strong>Demo mode</strong> · data stays on this device</span>
+      <label class="demo-toggle"><input id="demo-pretend" type="checkbox" checked /> Pretend I'm on site</label>
+    </div>
+
+    <nav id="filters" class="filters" aria-label="Filter bathrooms"></nav>
+
+    <div class="stage">
+      <main id="map" aria-label="Map of bathrooms"></main>
+
+      <div id="status" class="status" role="status" aria-live="polite" hidden></div>
+
+      <div class="fabs">
+        <button id="locate-btn" class="fab" type="button" aria-label="Show my location" title="Show my location">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2"/></svg>
+        </button>
+        <button id="add-btn" class="fab fab-primary" type="button" aria-label="Add a bathroom where you are" title="Add a bathroom where you are">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <section id="sheet" class="sheet" aria-label="Bathroom details" hidden></section>
+    </div>
+
+    <dialog id="dialog" class="dialog"></dialog>
+
+    <div id="toast" class="toast" role="alert" aria-live="assertive" hidden></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
