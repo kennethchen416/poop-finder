@@ -55,6 +55,20 @@ describe('account recovery (Supabase)', () => {
     expect(asked).toBe(1);
   });
 
+  it('still asks if the reset link was handled before the app started listening', async () => {
+    const b = createSupabaseBackend({ client });
+    authCallback('PASSWORD_RECOVERY', { user: { id: 'u', email: 'k@x.co' } });
+    await new Promise((r) => setTimeout(r, 10));
+    let asked = 0;
+    b.onPasswordRecovery(() => asked++);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(asked).toBe(1);
+    // Only once.
+    b.onPasswordRecovery(() => asked++);
+    await new Promise((r) => setTimeout(r, 10));
+    expect(asked).toBe(1);
+  });
+
   it('explains email rate limits', () => {
     expect(fromSupabaseError({ message: 'email rate limit exceeded' }).code).toBe('email_rate_limited');
     expect(fromSupabaseError({ message: 'For security purposes, you can only request this after 42 seconds.' }).message).toMatch(/Wait a minute/);

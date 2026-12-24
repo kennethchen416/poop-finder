@@ -25,6 +25,8 @@ export function createSupabaseBackend({ url, key, client } = {}) {
   const supabase = client ?? createClient(url, key, { auth: { persistSession: true, detectSessionInUrl: true } });
   const listeners = new Set();
   const recoveryListeners = new Set();
+  // Supabase can report a password-reset return while the app is still starting; keep it until someone listens.
+  let recoveryPending = false;
   let user = null;
   const redirectTo = () => window.location.origin + window.location.pathname;
 
@@ -44,7 +46,10 @@ export function createSupabaseBackend({ url, key, client } = {}) {
       user = await toUser(session?.user);
       listeners.forEach((cb) => cb(user));
       // The user came back from a "reset password" email: ask for a new password.
-      if (event === 'PASSWORD_RECOVERY') recoveryListeners.forEach((cb) => cb());
+      if (event === 'PASSWORD_RECOVERY') {
+        if (recoveryListeners.size) recoveryListeners.forEach((cb) => cb());
+        else recoveryPending = true;
+      }
     }, 0);
   });
 
@@ -95,6 +100,10 @@ export function createSupabaseBackend({ url, key, client } = {}) {
 
     onPasswordRecovery(cb) {
       recoveryListeners.add(cb);
+      if (recoveryPending) {
+        recoveryPending = false;
+        setTimeout(cb, 0);
+      }
       return () => recoveryListeners.delete(cb);
     },
 
