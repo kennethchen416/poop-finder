@@ -47,6 +47,8 @@ export function friendlyMessage(code, detail) {
       return 'Confirm your email first — check your inbox for the link.';
     case 'invalid_credentials':
       return 'Wrong email or password.';
+    case 'email_rate_limited':
+      return 'Too many emails were sent just now. Wait a minute and try again.';
     case 'network':
       return "Couldn't reach the server. Check your connection.";
     default:
@@ -66,6 +68,7 @@ export function fromSupabaseError(error) {
   const msg = String(error.message || '');
   if (KNOWN.has(msg)) return new AppError(msg, error.details || null);
   if (/email not confirmed/i.test(msg)) return new AppError('email_not_confirmed');
+  if (/rate limit|only request this after/i.test(msg)) return new AppError('email_rate_limited');
   if (/invalid login credentials/i.test(msg)) return new AppError('invalid_credentials');
   if (/failed to fetch|network/i.test(msg)) return new AppError('network');
   if (/permission denied|row-level security|JWT/i.test(msg)) return new AppError('not_signed_in');

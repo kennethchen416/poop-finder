@@ -50,5 +50,5 @@ nothing published, every change tested. Needs-approval items are listed in the P
 
 - [x] Nearby list (closest bathrooms by distance, walking time, back to list) — unit + 3 e2e tests
 - [x] Open-now status from opening hours (common OSM formats; unknown formats show raw hours) — 8 unit tests
-- [ ] Forgot password + resend confirmation email
+- [x] Forgot password, set new password from reset link, change password, resend confirmation email — 5 unit + 1 e2e test
 - [ ] Verify (unit, db, api, e2e, CI), update preview, PR + morning report

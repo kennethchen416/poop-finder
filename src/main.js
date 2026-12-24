@@ -407,14 +407,17 @@ function openAuthDialog(mode = 'signin', reason = null) {
   const display = signingUp ? h('input', { name: 'display_name', type: 'text', required: true, maxlength: LIMITS.displayName, autocomplete: 'nickname' }) : null;
   const other = h('button', { type: 'button', class: 'link-btn', onClick: () => openAuthDialog(signingUp ? 'signin' : 'signup', reason) },
     signingUp ? 'Have an account? Sign in' : 'New here? Create an account');
+  const resend = h('button', { type: 'button', class: 'link-btn small', onClick: () => openResendDialog(email.value) }, 'Didn’t get the confirmation email?');
+  const forgot = signingUp ? null : h('button', { type: 'button', class: 'link-btn small', onClick: () => openForgotDialog(email.value) }, 'Forgot password?');
 
-  const { showError } = openFormDialog({
+  const { showError, showNotice } = openFormDialog({
     title: signingUp ? 'Create an account' : 'Sign in',
     intro: [reason, state.backend.mode === 'demo' ? 'Demo mode: accounts live only in this browser and no email is sent.' : null].filter(Boolean).join(' ') || null,
     body: [
       signingUp ? field('Display name', display, 'Shown on your reviews. Don’t use your real name if you’d rather not.') : null,
       field('Email', email, signingUp ? 'Never shown publicly. You’ll get a link to confirm it.' : null),
       field('Password', password, signingUp ? `At least ${LIMITS.passwordMin} characters.` : null),
+      h('div', { class: 'link-row' }, forgot, resend),
     ],
     secondary: other,
     submitLabel: signingUp ? 'Create account' : 'Sign in',
@@ -424,14 +427,76 @@ function openAuthDialog(mode = 'signin', reason = null) {
           email: data.get('email'), password: data.get('password'), displayName: data.get('display_name'),
         });
         if (needsEmailConfirmation) {
-          showError('Almost done — check your email and tap the link to confirm your account, then sign in.');
+          showNotice('Almost done — check your email (and spam) and tap the link to confirm your account.');
           return true;
         }
         toast('Account created. Welcome!', { tone: 'good' });
       } else {
-        await state.backend.signIn({ email: data.get('email'), password: data.get('password') });
+        try {
+          await state.backend.signIn({ email: data.get('email'), password: data.get('password') });
+        } catch (err) {
+          if (err.code === 'email_not_confirmed') {
+            showError(`${err.message} Use “Didn’t get the confirmation email?” to send it again.`);
+            return true;
+          }
+          throw err;
+        }
         toast('Signed in.', { tone: 'good' });
       }
+    },
+  });
+}
+
+function openForgotDialog(prefill = '') {
+  const email = h('input', { name: 'email', type: 'email', required: true, autocomplete: 'email', value: prefill });
+  const back = h('button', { type: 'button', class: 'link-btn', onClick: () => openAuthDialog('signin') }, 'Back to sign in');
+  const { showNotice } = openFormDialog({
+    title: 'Reset your password',
+    intro: 'We’ll email you a link. Open it on this device to choose a new password.',
+    body: [field('Email', email)],
+    secondary: back,
+    submitLabel: 'Send reset link',
+    onSubmit: async (data) => {
+      await state.backend.requestPasswordReset(data.get('email'));
+      showNotice(state.backend.mode === 'demo'
+        ? 'Demo mode: no email is sent. Sign in with any password, then change it from your account.'
+        : 'If there’s an account for that email, a reset link is on its way. Check spam too.');
+      return true;
+    },
+  });
+}
+
+function openResendDialog(prefill = '') {
+  const email = h('input', { name: 'email', type: 'email', required: true, autocomplete: 'email', value: prefill });
+  const back = h('button', { type: 'button', class: 'link-btn', onClick: () => openAuthDialog('signin') }, 'Back to sign in');
+  const { showNotice } = openFormDialog({
+    title: 'Resend confirmation email',
+    body: [field('Email', email)],
+    secondary: back,
+    submitLabel: 'Resend email',
+    onSubmit: async (data) => {
+      await state.backend.resendConfirmation(data.get('email'));
+      showNotice(state.backend.mode === 'demo'
+        ? 'Demo mode: no email is sent and accounts don’t need confirming.'
+        : 'Sent. Check your inbox and spam folder for the confirmation link.');
+      return true;
+    },
+  });
+}
+
+/** Choose a new password: from the account menu, or after opening a reset link. */
+function openNewPasswordDialog({ recovery = false } = {}) {
+  const password = h('input', { name: 'password', type: 'password', required: true, minlength: LIMITS.passwordMin, autocomplete: 'new-password' });
+  const confirm = h('input', { name: 'confirm', type: 'password', required: true, minlength: LIMITS.passwordMin, autocomplete: 'new-password' });
+  openFormDialog({
+    title: recovery ? 'Choose a new password' : 'Change password',
+    intro: recovery ? 'You opened a password reset link. Pick a new password to finish.' : null,
+    body: [field('New password', password, `At least ${LIMITS.passwordMin} characters.`), field('Repeat it', confirm)],
+    submitLabel: 'Save password',
+    onSubmit: async (data) => {
+      if (data.get('password') !== data.get('confirm')) throw new AppError('validation', 'The two passwords don’t match.');
+      await state.backend.updatePassword(data.get('password'));
+      toast('Password updated.', { tone: 'good' });
     },
   });
 }
@@ -460,7 +525,7 @@ function openAccountDialog() {
   openFormDialog({
     title: 'Your account',
     body: [h('p', null, 'Signed in as ', h('strong', null, state.user.displayName), '.'), h('p', { class: 'muted small' }, state.user.email)],
-    secondary: [reset, signOut],
+    secondary: [reset, h('button', { type: 'button', class: 'btn btn-ghost', onClick: () => openNewPasswordDialog() }, 'Change password'), signOut],
   });
 }
 
@@ -515,6 +580,7 @@ async function locateMe({ quiet = false } = {}) {
 async function start() {
   state.backend = await createBackend();
   state.user = await state.backend.getUser();
+  state.backend.onPasswordRecovery(() => openNewPasswordDialog({ recovery: true }));
   state.backend.onAuthChange((user) => {
     state.user = user;
     renderAccountButton();

@@ -186,3 +186,34 @@ test('shows a friendly message when OpenStreetMap is busy', async ({ page }) => 
   // Our own places still show.
   await expect(pin(page, 'Sample: Corner Café')).toBeVisible();
 });
+
+test('forgot password, resend email and change password (demo)', async ({ page }) => {
+  await openApp(page);
+  await page.locator('#account-btn').click();
+  let dialog = page.locator('dialog[open]');
+  await dialog.getByLabel('Email').fill('ken@test.dev');
+  await dialog.getByRole('button', { name: 'Forgot password?' }).click();
+  await expect(dialog.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
+  await expect(dialog.getByLabel('Email')).toHaveValue('ken@test.dev');
+  await dialog.getByRole('button', { name: 'Send reset link' }).click();
+  await expect(dialog.locator('.form-notice')).toContainText('no email is sent');
+
+  await dialog.getByRole('button', { name: 'Back to sign in' }).click();
+  await dialog.getByRole('button', { name: 'Didn’t get the confirmation email?' }).click();
+  await dialog.getByLabel('Email').fill('ken@test.dev');
+  await dialog.getByRole('button', { name: 'Resend email' }).click();
+  await expect(dialog.locator('.form-notice')).toBeVisible();
+
+  await dialog.getByRole('button', { name: 'Back to sign in' }).click();
+  await signUp(page, 'Ken');
+  await page.locator('#account-btn').click();
+  dialog = page.locator('dialog[open]');
+  await dialog.getByRole('button', { name: 'Change password' }).click();
+  await dialog.getByLabel('New password').fill('new-password-1');
+  await dialog.getByLabel('Repeat it').fill('different-one');
+  await dialog.getByRole('button', { name: 'Save password' }).click();
+  await expect(dialog.locator('.form-error')).toContainText('don’t match');
+  await dialog.getByLabel('Repeat it').fill('new-password-1');
+  await dialog.getByRole('button', { name: 'Save password' }).click();
+  await expect(page.locator('#toast')).toContainText('Password updated');
+});
