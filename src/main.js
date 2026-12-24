@@ -124,8 +124,9 @@ function coveredByPanel() {
   if (!sheet.height) return {};
   if (window.innerWidth >= 720) return { right: Math.max(0, map.right - sheet.left) };
   // The panel grows when codes and reviews finish loading, so use the tallest it can get.
-  const maxHeight = parseFloat(getComputedStyle($('sheet')).maxHeight);
-  const tallest = Number.isFinite(maxHeight) ? Math.max(sheet.height, maxHeight) : sheet.height;
+  // Mirrors `.sheet { max-height: min(62vh, calc(100% - 24px)) }` in styles.css
+  // (getComputedStyle returns that formula unresolved, so it can't be read back as a number).
+  const tallest = Math.max(sheet.height, Math.min(window.innerHeight * 0.62, map.height - 24));
   return { bottom: Math.min(map.height, tallest) };
 }
 
