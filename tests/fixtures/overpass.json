@@ -1,0 +1,31 @@
+{
+  "version": 0.6,
+  "generator": "test fixture (fictional data)",
+  "elements": [
+    {
+      "type": "node", "id": 1001, "lat": 42.3762, "lon": -71.1195,
+      "tags": { "amenity": "toilets", "name": "Cambridge Common restroom", "access": "yes", "fee": "no",
+                "wheelchair": "yes", "changing_table": "yes", "unisex": "yes", "opening_hours": "06:00-22:00" }
+    },
+    {
+      "type": "way", "id": 2002, "center": { "lat": 42.3735, "lon": -71.119 },
+      "tags": { "amenity": "toilets", "operator": "MBTA" }
+    },
+    {
+      "type": "node", "id": 3003, "lat": 42.3741, "lon": -71.1201,
+      "tags": { "amenity": "cafe", "name": "Example Coffee", "toilets": "yes", "toilets:wheelchair": "no" }
+    },
+    {
+      "type": "node", "id": 4004, "lat": 42.3744, "lon": -71.118,
+      "tags": { "amenity": "toilets", "name": "Staff only", "access": "private" }
+    },
+    {
+      "type": "node", "id": 1001, "lat": 42.3762, "lon": -71.1195,
+      "tags": { "amenity": "toilets", "name": "duplicate" }
+    },
+    {
+      "type": "node", "id": 5005, "lat": 42.3728, "lon": -71.1172,
+      "tags": { "amenity": "toilets" }
+    }
+  ]
+}
