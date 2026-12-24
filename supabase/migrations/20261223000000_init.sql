@@ -1,4 +1,4 @@
--- Bathroom Map: initial schema
+-- Poop Finder: initial schema
 --
 -- Data model
 --   profiles     public display name for each account

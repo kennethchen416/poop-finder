@@ -411,7 +411,7 @@ function openAccountDialog() {
 
 function openAboutDialog() {
   openFormDialog({
-    title: 'About Bathroom Map',
+    title: 'About Poop Finder',
     body: [
       h('p', null, 'An open-source map of bathrooms you can use — public ones, and customer restrooms with a door code.'),
       h('h3', null, 'Map pins'),

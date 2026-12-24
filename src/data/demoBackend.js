@@ -10,7 +10,7 @@ import {
   validateDisplayName, validateEmail, validatePassword,
 } from '../lib/validate.js';
 
-const STORAGE_KEY = 'bathroom-map-demo-v1';
+const STORAGE_KEY = 'poop-finder-demo-v1';
 const DAY = 24 * 60 * 60 * 1000;
 
 function memoryStorage() {

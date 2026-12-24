@@ -20,10 +20,10 @@ _Last updated: 2026-12-24_
 - [x] CI workflow and manual GitHub Pages deploy workflow
 
 ### Needs you
-- [ ] Create a GitHub repo and attach it to the chat (then push `main`)
+- [x] GitHub repo created and `main` pushed
 - [ ] Create a Supabase project and run the migration (README → "Connect a real database")
 - [ ] Decide the licence for user-contributed data (codes/reviews). Suggestion: ODbL, to match OpenStreetMap
-- [ ] Pick a real name for the app (it's "Bathroom Map" for now)
+- [x] Name: Poop Finder (repo: github.com/kennethchen416/poop-finder)
 
 ### Next ideas (in rough priority order)
 1. Test on a real phone over https (GitHub Pages) with real Supabase

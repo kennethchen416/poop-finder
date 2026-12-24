@@ -1,4 +1,4 @@
-# Bathroom Map
+# Poop Finder
 
 An open-source map of bathrooms you can actually use: public restrooms, and customer restrooms
 with a door code. Codes are crowdsourced and kept honest by **on-site verification** — you have to

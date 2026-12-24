@@ -18,7 +18,7 @@ const FAR = { lat: 42.3770, lon: -71.1189, acc: 20 }; // ~420 m away
 describe.skipIf(!DATABASE_URL)('database schema and security', () => {
   let admin; // superuser connection used to create the test database
   let db; // connection to the test database
-  const dbName = `bathroom_map_test_${Date.now()}`;
+  const dbName = `poop_finder_test_${Date.now()}`;
   const users = {};
 
   /** Run fn inside a transaction as the given role/user; always rolls back unless keep=true. */
