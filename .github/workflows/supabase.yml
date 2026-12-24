@@ -79,7 +79,17 @@ jobs:
 
       - name: Apply settings changes
         if: github.event_name == 'workflow_dispatch' && inputs.apply
-        run: npx supabase config push --yes
+        run: |
+          # The CLI needs extra read permissions (e.g. add-ons). If the scoped token lacks them,
+          # push just the login settings through the Management API instead.
+          if ! npx supabase config push --yes; then
+            echo "::warning::supabase config push failed; pushing login settings via the Management API"
+            node scripts/push-auth-settings.mjs
+          fi
+
+      - name: Confirm settings match the config file
+        if: github.event_name == 'workflow_dispatch' && inputs.apply
+        run: npx supabase config diff
 
       - name: Check the app can reach the database
         if: github.event_name == 'workflow_dispatch' && inputs.apply
