@@ -32,22 +32,28 @@ function clusterIcon(cluster) {
 }
 
 /**
- * Base map: CARTO Positron. If its tiles can't load at all (no key, quota, outage),
- * switch to OpenStreetMap's own tiles so the map never goes blank.
+ * Base map: CARTO Positron (OpenStreetMap tiles when no CARTO key is built in). If CARTO's
+ * tiles are refused outright (key restricted to other sites, quota, outage), switch to
+ * OpenStreetMap's own tiles so the map never goes blank.
  */
 function addBaseMap(map) {
   if (TILE_URL === 'none') return;
+  if (TILE_URL === FALLBACK_TILE_URL) {
+    L.tileLayer(FALLBACK_TILE_URL, { maxZoom: 20, maxNativeZoom: 19, attribution: FALLBACK_TILE_ATTRIBUTION }).addTo(map);
+    return;
+  }
   const layer = L.tileLayer(TILE_URL, { maxZoom: 20, maxNativeZoom: 18, attribution: TILE_ATTRIBUTION }).addTo(map);
-  if (TILE_URL === FALLBACK_TILE_URL) return;
   let loaded = 0;
   let failed = 0;
-  layer.on('tileload', () => loaded++);
-  layer.on('tileerror', () => {
+  const onLoad = () => loaded++;
+  const onError = () => {
     if (++failed < 4 || loaded > 0) return;
-    layer.off();
+    // Only drop our own listeners: Leaflet removes the layer's map credit on its 'remove' event.
+    layer.off('tileload', onLoad).off('tileerror', onError);
     map.removeLayer(layer);
-    L.tileLayer(FALLBACK_TILE_URL, { maxZoom: 19, attribution: FALLBACK_TILE_ATTRIBUTION }).addTo(map);
-  });
+    L.tileLayer(FALLBACK_TILE_URL, { maxZoom: 20, maxNativeZoom: 19, attribution: FALLBACK_TILE_ATTRIBUTION }).addTo(map);
+  };
+  layer.on('tileload', onLoad).on('tileerror', onError);
 }
 
 /**

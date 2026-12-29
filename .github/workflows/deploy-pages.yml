@@ -32,6 +32,7 @@ jobs:
           VITE_SUPABASE_URL: https://emkhzusppbpreptdbmyu.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_Z4nFb-uamrMbib69zMjfjA_2hAIFVGm
           # Free CARTO basemap key (public by design): add it as a repository variable named CARTO_KEY.
+          # Without it the site uses OpenStreetMap's tiles. A new or changed key needs a redeploy.
           VITE_CARTO_KEY: ${{ vars.CARTO_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -76,11 +76,12 @@ nothing published, every change tested. Needs-approval items are listed in the P
 - [x] Lighthouse audit: fixed low-contrast top-bar buttons; accessibility 100 and SEO 100 in light and dark mode; performance 94–98
 - [x] Lucide icons: key / toilet / shop / question-mark pins (shape + colour), chips and floating buttons
 - [x] Teardrop markers (tip on the exact spot) and clustering when zoomed out (numbered, coral ring if any has a code)
-- [x] CARTO Positron base map, falling back to OpenStreetMap tiles if CARTO can't load; needs a free CARTO key (repo variable CARTO_KEY) to drop the watermark
+- [x] CARTO Positron base map, falling back to OpenStreetMap tiles if CARTO can't load; needs a free CARTO key (repo variable CARTO_KEY)
+- [x] Fix (2026-12-29): without a key the app now uses OpenStreetMap tiles outright (CARTO serves blank "API key required" tiles to keyless requests since Sept 2026, which the fallback couldn't detect); tile address moved to CARTO's current `rastertiles/light_all`; the CARTO credit no longer lingers after switching to OpenStreetMap
 - [x] Verified (62 unit, 33 database, 11 API, 30 browser, CI green); preview updated; PR #4 opened with the morning report
 
 ### Needs the owner (2026-12-29)
-- Free CARTO key → repository variable `CARTO_KEY` (removes the "API key required" watermark)
+- Free CARTO key → repository variable `CARTO_KEY` (done 2026-12-29; takes effect when PR #4 merges and the site redeploys)
 - Merge PR #4 (site republishes automatically)
 - Contributor sidebar still lists "claude": try renaming `main` and back, else GitHub Support
 - Email sender (Gmail app password, or domain + Resend) before friends sign up

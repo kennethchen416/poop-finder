@@ -45,7 +45,7 @@ test('the teardrop tip sits on the bathroom’s exact spot', async ({ page }) =>
   expect(anchor).toEqual({ marginLeft: '-16px', marginTop: '-41px' });
 });
 
-test('map uses CARTO Positron, and falls back to OpenStreetMap tiles if CARTO fails', async ({ page }) => {
+test('without a CARTO key the map uses OpenStreetMap tiles and never asks CARTO', async ({ page }) => {
   const carto = [];
   const osm = [];
   await page.route('https://overpass-api.de/**', (r) => r.fulfill({ body: '{"elements":[]}', contentType: 'application/json' }));
@@ -59,11 +59,8 @@ test('map uses CARTO Positron, and falls back to OpenStreetMap tiles if CARTO fa
   });
   await page.goto('/');
   await expect.poll(() => osm.length, { timeout: 10000 }).toBeGreaterThan(0);
-  expect(carto[0]).toMatch(/^https:\/\/basemaps\.cartocdn\.com\/light_all\/\d+\/\d+\/\d+(@2x)?\.png/);
-  await expect(page.locator('.leaflet-control-attribution')).toContainText('OpenStreetMap');
-});
-
-test('CARTO is credited on the map', async ({ page }) => {
-  await openApp(page);
-  await expect(page.locator('.leaflet-control-attribution')).toContainText('CARTO');
+  expect(carto).toEqual([]);
+  const credit = page.locator('.leaflet-control-attribution');
+  await expect(credit).toContainText('OpenStreetMap');
+  await expect(credit).not.toContainText('CARTO');
 });

@@ -87,3 +87,33 @@ test('codes and reviews stay readable with no signal', async ({ page, context })
   await expect(sheet.locator('.code-value')).toHaveText('2580#');
   await expect(sheet.locator('.offline-note')).toHaveCount(0);
 });
+
+test('with a CARTO key the map uses Positron from CARTO\'s current address, and credits CARTO', async ({ page }) => {
+  const carto = [];
+  await mockSupabase(page);
+  await mockOsm(page);
+  await page.route('https://basemaps.cartocdn.com/**', (r) => {
+    carto.push(r.request().url());
+    return r.fulfill({ body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN4+P//fwAJ1gPEtQq1VgAAAABJRU5ErkJggg==', 'base64'), contentType: 'image/png' });
+  });
+  await page.goto('/');
+  await expect.poll(() => carto.length, { timeout: 10000 }).toBeGreaterThan(0);
+  expect(carto[0]).toMatch(/^https:\/\/basemaps\.cartocdn\.com\/rastertiles\/light_all\/\d+\/\d+\/\d+(@2x)?\.png\?key=test-carto-key$/);
+  await expect(page.locator('.leaflet-control-attribution')).toContainText('CARTO');
+});
+
+test('if CARTO refuses the key, the map switches to OpenStreetMap tiles', async ({ page }) => {
+  const osm = [];
+  await mockSupabase(page);
+  await page.route('https://overpass-api.de/**', (r) => r.fulfill({ body: '{"elements":[]}', contentType: 'application/json' }));
+  await page.route('https://basemaps.cartocdn.com/**', (r) => r.fulfill({ status: 403, body: 'refused' }));
+  await page.route('https://tile.openstreetmap.org/**', (r) => {
+    osm.push(r.request().url());
+    return r.fulfill({ body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mN4+P//fwAJ1gPEtQq1VgAAAABJRU5ErkJggg==', 'base64'), contentType: 'image/png' });
+  });
+  await page.goto('/');
+  await expect.poll(() => osm.length, { timeout: 10000 }).toBeGreaterThan(0);
+  const credit = page.locator('.leaflet-control-attribution');
+  await expect(credit).toContainText('OpenStreetMap');
+  await expect(credit).not.toContainText('CARTO');
+});

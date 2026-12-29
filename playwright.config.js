@@ -24,15 +24,15 @@ export default defineConfig({
       url: 'http://localhost:4173',
       reuseExistingServer: true,
       timeout: 60000,
-      env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '', VITE_SUPABASE_ANON_KEY: '' },
+      env: { VITE_SUPABASE_URL: '', VITE_SUPABASE_PUBLISHABLE_KEY: '', VITE_SUPABASE_ANON_KEY: '', VITE_CARTO_KEY: '' },
     },
     {
-      // "Live" mode against a fake Supabase address; tests/e2e/live.spec.js mocks its API.
+      // "Live" mode against a fake Supabase address, with a test CARTO key; tests/e2e/live.spec.js mocks both.
       command: 'npx vite build --outDir dist-live --emptyOutDir && node scripts/serve-static.mjs dist-live 4174',
       url: 'http://localhost:4174',
       reuseExistingServer: true,
       timeout: 60000,
-      env: { VITE_SUPABASE_URL: 'https://live-test.supabase.co', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test' },
+      env: { VITE_SUPABASE_URL: 'https://live-test.supabase.co', VITE_SUPABASE_PUBLISHABLE_KEY: 'sb_publishable_test', VITE_CARTO_KEY: 'test-carto-key' },
     },
   ],
   projects: [

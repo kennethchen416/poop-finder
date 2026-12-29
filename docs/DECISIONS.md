@@ -59,6 +59,7 @@ Short records of choices made while building v1, and why. Change any of them —
 ## Look
 
 - Palette: mint-white `#F2FBF7` canvas, botanical green `#0E7C5B` for structure (top bar, active filter, verified), coral `#FF5E5B` for the main action on each screen. Coral buttons use dark text: white on coral is only 3:1. A unit test checks every text/background pair is at least 4.5:1 in light and dark mode. The "you are here" dot stays blue, as on most maps.
+- Base map: CARTO Positron when a free CARTO key is built in (repo variable `CARTO_KEY`), OpenStreetMap's own tiles otherwise. CARTO has served blank "API key required" tiles to keyless requests since September 2026; those tiles load successfully, so the app can't detect them and must not ask CARTO without a key. If CARTO refuses a key outright (403, e.g. a key restricted to other websites), the app switches to OpenStreetMap after four failed tiles with none loaded.
 - Lighthouse (phone profile, 2026-12-29): accessibility 100, SEO 100, performance 94–98, best practices 96 (the deduction is map-tile errors from the test machine's blocked network).
 
 ## Known limits (v1)
@@ -66,7 +67,6 @@ Short records of choices made while building v1, and why. Change any of them —
 - **GPS spoofing.** A determined user can fake their location. Ideas for later: require two independent confirmations, weight votes by account age/reputation, flag accounts that "teleport".
 - **OSM coordinates are trusted from the client** the first time a place is saved (`ensure_osm_place`). A malicious client could save an OSM id with wrong coordinates. Fix later with a server-side check against Overpass (e.g. an Edge Function).
 - **Codes are public to anyone.** That's the point of the app, but it means businesses may object — hence the removal flow.
-- **No clustering** of pins; fine at zoom ≥ 14 where data loads. Add clustering if dense cities feel crowded.
 - **Map tiles and Overpass** use free public servers with fair-use limits (see README).
 
 ## Tech

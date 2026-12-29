@@ -121,7 +121,7 @@ PROGRESS.md                status and next steps
 
 - Code: MIT (see `LICENSE`).
 - Icons: [Lucide](https://lucide.dev) (ISC licence).
-- Base map: [CARTO Positron](https://carto.com/basemaps/) (© CARTO, © OpenStreetMap contributors). Needs a free key: request one at carto.com/basemaps/apikey and add it as the repository variable `CARTO_KEY`. If CARTO's tiles can't load, the app falls back to OpenStreetMap's tiles.
+- Base map: [CARTO Positron](https://carto.com/basemaps/) (© CARTO, © OpenStreetMap contributors). Needs a free key: request one at carto.com/basemaps/apikey and add it as the repository variable `CARTO_KEY`; the key is built into the site on the next deploy. Without a key the app uses OpenStreetMap's own tiles (CARTO now serves blank "API key required" tiles to keyless requests). If CARTO refuses the key (for example, it's restricted to other websites), the app switches to OpenStreetMap's tiles. If you restrict the key to websites in CARTO's dashboard, list `kennethchen416.github.io` exactly; local development (`localhost`) needs its own key or none.
 - Clustering: [Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster) (MIT).
 - Map data: © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright). The attribution on the map must stay.
 - Bathroom locations are read live from the public Overpass API, which also asks for moderate use. For heavy traffic, run your own instance or cache results.
