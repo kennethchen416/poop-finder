@@ -82,7 +82,7 @@ function reviewItem(review, user) {
  * @param {{place:object, codes:Array|null, reviews:Array|null, loading:boolean, error:string|null, user:object|null,
  *          handlers:object}} state
  */
-export function renderPlaceSheet(container, { place, codes, reviews, loading, error, user, handlers }) {
+export function renderPlaceSheet(container, { place, codes, reviews, loading, error, savedAt, user, handlers }) {
   const sorted = sortCodes(codes ?? []);
   const currentCodes = sorted.filter((c) => c.status !== 'changed');
   const oldCodes = sorted.filter((c) => c.status === 'changed');
@@ -142,6 +142,7 @@ export function renderPlaceSheet(container, { place, codes, reviews, loading, er
       place.osmRef ? h('a', { class: 'btn btn-small btn-ghost', href: osmUrl(place.osmRef), target: '_blank', rel: 'noopener' }, 'Edit on OpenStreetMap') : null,
     ),
     error ? h('p', { class: 'form-error' }, error) : null,
+    savedAt ? h('p', { class: 'offline-note', role: 'status' }, `No connection. Showing what was saved on this phone ${timeAgo(savedAt)}.`) : null,
     codesSection,
     reviewsSection,
     h('footer', { class: 'sheet-foot' }, h('button', { type: 'button', class: 'link-btn small', onClick: () => handlers.onReportPlace() }, 'Report a problem with this place')),

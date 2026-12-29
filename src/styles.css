@@ -169,6 +169,7 @@ body:has(.sheet:not([hidden])) .fabs { display: none; }
 .chip--closed { background: var(--bad-bg); color: var(--bad); }
 .chip--code { background: #f3e8ff; color: var(--pin-code); }
 @media (prefers-color-scheme: dark) { .chip--code { background: #2a1f3d; color: #c297ff; } }
+.offline-note { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; background: var(--warn-bg); color: var(--warn); font-size: 0.85rem; font-weight: 600; }
 .back-btn { display: inline-block; margin-bottom: 4px; }
 
 /* Nearby list */

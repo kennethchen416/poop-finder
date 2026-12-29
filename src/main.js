@@ -9,6 +9,8 @@ import { fetchOsmPlaces } from './lib/osm.js';
 import { mergePlaces, matchesFilter, FILTERS, nearestPlaces } from './lib/places.js';
 import { checkPresence, snapBbox, bboxKey, formatDistance } from './lib/geo.js';
 import { AppError } from './lib/errors.js';
+import { createOfflineCache } from './lib/offlineCache.js';
+import { timeAgo } from './lib/codes.js';
 import { REPORT_KINDS, LIMITS } from './lib/validate.js';
 import { MIN_FETCH_ZOOM, OFFLINE_PREVIEW, presenceRules, setPresenceRules } from './config.js';
 
@@ -28,6 +30,8 @@ const state = {
 };
 
 let view;
+const offline = createOfflineCache();
+const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
 // ---------------------------------------------------------------------------
 // Loading bathrooms for the visible area
@@ -65,6 +69,29 @@ async function refresh() {
   if (osm.status === 'rejected' && osm.reason?.name === 'AbortError') return;
   state.places = mergePlaces(osm.status === 'fulfilled' ? osm.value : [], app.status === 'fulfilled' ? app.value : []);
 
+  // No OpenStreetMap data (offline or the server is busy): add bathrooms saved on this device.
+  let savedAt = null;
+  if (osm.status === 'rejected') {
+    const saved = offline.offlinePlaces();
+    const have = new Set(state.places.map((p) => p.key));
+    const extra = saved.places.filter((p) => !have.has(p.key));
+    if (extra.length) {
+      state.places = [...state.places, ...extra];
+      savedAt = saved.savedAt;
+    }
+  } else if (app.status === 'fulfilled') {
+    offline.saveArea(state.places);
+  }
+  // Our database unreachable: restore each bathroom's link to its codes from the saved copy,
+  // so opening it can show the saved codes instead of "no code listed".
+  if (app.status === 'rejected') {
+    const saved = new Map(offline.offlinePlaces().places.map((p) => [p.key, p]));
+    state.places = state.places.map((p) => {
+      const s = saved.get(p.key);
+      return !p.appId && s?.appId ? { ...p, appId: s.appId, summary: s.summary } : p;
+    });
+  }
+
   // Keep the open sheet in sync with fresh summary data.
   if (state.selected) {
     const fresh = state.places.find((p) => p.key === state.selected.place.key);
@@ -74,8 +101,13 @@ async function refresh() {
   if (state.nearbyOpen && !state.selected) renderSheet();
 
   const problems = [];
-  if (osm.status === 'rejected') problems.push(osm.reason?.message || 'Couldn’t load OpenStreetMap data.');
-  if (app.status === 'rejected') problems.push(app.reason?.message || 'Couldn’t load codes and reviews.');
+  if (isOffline()) {
+    problems.push(savedAt ? `You're offline. Showing bathrooms saved on this phone (${timeAgo(savedAt)}).` : "You're offline.");
+  } else {
+    if (osm.status === 'rejected') problems.push(osm.reason?.message || 'Couldn’t load OpenStreetMap data.');
+    if (app.status === 'rejected') problems.push(app.reason?.message || 'Couldn’t load codes and reviews.');
+    if (savedAt) problems.push(`Showing saved bathrooms (${timeAgo(savedAt)}).`);
+  }
   const shown = state.places.filter((p) => matchesFilter(p, state.filter)).length;
   setStatus(problems.length ? problems.join(' ') : shown === 0 ? 'No bathrooms here yet — tap + to add one' : null);
 }
@@ -134,16 +166,23 @@ async function reloadSelected() {
   const sel = state.selected;
   if (!sel) return;
   if (!sel.place.appId) {
-    Object.assign(sel, { codes: [], reviews: [], loading: false });
+    const saved = isOffline() ? offline.getDetails(sel.place.key) : null;
+    if (saved) Object.assign(sel, { codes: saved.codes, reviews: saved.reviews, loading: false, savedAt: saved.savedAt });
+    else Object.assign(sel, { codes: [], reviews: [], loading: false });
     renderSheet();
     return;
   }
   try {
     const [codes, reviews] = await Promise.all([state.backend.getCodes(sel.place.appId), state.backend.getReviews(sel.place.appId)]);
     if (state.selected !== sel) return;
-    Object.assign(sel, { codes, reviews, loading: false, error: null });
+    Object.assign(sel, { codes, reviews, loading: false, error: null, savedAt: null });
+    offline.saveDetails(sel.place, codes, reviews);
   } catch (err) {
-    Object.assign(sel, { loading: false, error: err.message });
+    if (state.selected !== sel) return;
+    // No connection? Show the copy saved the last time this bathroom was opened.
+    const saved = offline.getDetails(sel.place.key);
+    if (saved) Object.assign(sel, { codes: saved.codes, reviews: saved.reviews, loading: false, error: null, savedAt: saved.savedAt });
+    else Object.assign(sel, { loading: false, error: isOffline() ? "You're offline, and this bathroom hasn't been saved on this phone yet." : err.message });
   }
   renderSheet();
 }
@@ -615,6 +654,17 @@ async function start() {
   $('locate-btn').addEventListener('click', () => locateMe());
   $('add-btn').addEventListener('click', () => requireSignIn(openAddPlaceDialog));
   $('nearby-btn').addEventListener('click', openNearby);
+  window.addEventListener('offline', () => refresh());
+  window.addEventListener('online', () => {
+    refresh();
+    reloadSelected();
+  });
+
+  // Lets the app open with no signal. Only in the published build (not dev, tests or previews).
+  if (import.meta.env.PROD && !OFFLINE_PREVIEW && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && state.selected && !$('dialog').open) closeSheet();
   });
