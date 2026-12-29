@@ -72,6 +72,6 @@ nothing published, every change tested. Needs-approval items are listed in the P
 - [x] Offline support: last area + 40 most recently opened bathrooms saved on the device; service worker so the app opens with no signal; live-mode browser tests against a mocked Supabase
 - [x] Share link to a bathroom (Share button; address bar follows the open bathroom; links open straight to it)
 - [x] Change display name (account dialog; checked against the real database layer)
-- [ ] New colour palette (mint-white, botanical green, coral)
+- [x] New colour palette: mint-white #F2FBF7 canvas, botanical green #0E7C5B top bar/structure, coral #FF5E5B main buttons (dark text on coral for contrast); contrast test for every colour pair in light and dark mode
 - [ ] Lighthouse audit and fixes
 - [ ] Verify, PR, morning report

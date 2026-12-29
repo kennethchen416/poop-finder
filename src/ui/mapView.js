@@ -85,8 +85,8 @@ export function createMapView(el, { onSelect, onMove }) {
       if (me) me.forEach((l) => l.remove());
       const ll = [position.lat, position.lon];
       me = [
-        L.circle(ll, { radius: position.accuracy, color: '#1f6feb', weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map),
-        L.circleMarker(ll, { radius: 7, color: '#fff', weight: 2, fillColor: '#1f6feb', fillOpacity: 1, interactive: false }).addTo(map),
+        L.circle(ll, { radius: position.accuracy, color: '#2F80ED', weight: 1, fillOpacity: 0.12, interactive: false }).addTo(map),
+        L.circleMarker(ll, { radius: 7, color: '#fff', weight: 2, fillColor: '#2F80ED', fillOpacity: 1, interactive: false }).addTo(map),
       ];
     },
 
