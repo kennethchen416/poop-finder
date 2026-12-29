@@ -69,7 +69,7 @@ The demo bar disappears and sign-up sends real confirmation emails. The publisha
 
 Supabase no longer exposes new tables to the app automatically, so every new table or function needs an explicit `grant` in its migration (see `20261224061015_data_api_grants.sql`). The database tests run without automatic grants, so a missing grant fails them.
 
-**Changing the on-site radius:** it's set in the database (`presence_radius_m()`), and the app reads it at start-up. Add a migration that redefines the function (see `20261229082844_presence_radius_1km.sql`), push, then apply with the Supabase workflow. It is **1 km for testing right now**; set it back to 150 m before real use.
+**Changing the on-site radius:** it's set in the database (`presence_radius_m()`), and the app reads it at start-up. Add a migration that redefines the function (see `20261229082844_presence_radius_1km.sql`), push, then apply with the Supabase workflow. It's 150 m (it was briefly 1 km for testing; see `20261229085239_presence_radius_150m.sql` for the pattern).
 
 **Email:** until you set up a custom SMTP sender (*Authentication → Emails → SMTP Settings* in Supabase, e.g. Resend's free tier), Supabase only sends sign-up emails to members of your Supabase team, at a very low rate. Fine for testing yourself; needed before friends can sign up.
 

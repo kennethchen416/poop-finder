@@ -12,7 +12,7 @@ Short records of choices made while building v1, and why. Change any of them —
 
 **The most recent on-site check wins.** If the last check was "didn't work", the code shows "Reported not working" even if older checks said it worked. Codes change, so recency matters more than totals.
 
-**The radius lives in the database.** `presence_radius_m()` and `max_accuracy_m()` are the single source of truth; the app reads them at start-up for its messages and pre-checks (demo mode uses the defaults in `src/config.js`). To change the radius, add a migration that redefines `presence_radius_m()` and apply it. No app redeploy is needed. **Currently 1 km for testing (since 2026-12-29); the intended value is 150 m.**
+**The radius lives in the database.** `presence_radius_m()` and `max_accuracy_m()` are the single source of truth; the app reads them at start-up for its messages and pre-checks (demo mode uses the defaults in `src/config.js`). To change the radius, add a migration that redefines `presence_radius_m()` and apply it. No app redeploy is needed. It was widened to 1 km for on-site testing on 2026-12-29 and set back to 150 m the same day (`20261229085239_presence_radius_150m.sql`).
 
 **Location rules (your request: "you must be at the location").** Posting a code, confirming/denying, reporting a change and adding a new bathroom require a location fix with accuracy ±100 m or better, within 150 m of the bathroom. 150 m allows for GPS drift indoors and big buildings; tighten it in `presence_radius_m()` (SQL) and `PRESENCE_RADIUS_M` (`src/config.js`) — a test fails if they disagree.
 
