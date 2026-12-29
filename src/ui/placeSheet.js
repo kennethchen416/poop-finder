@@ -139,6 +139,7 @@ export function renderPlaceSheet(container, { place, codes, reviews, loading, er
       'div',
       { class: 'sheet-links' },
       h('a', { class: 'btn btn-small', href: directionsUrl(place), target: '_blank', rel: 'noopener' }, 'Directions'),
+      h('button', { type: 'button', class: 'btn btn-small', onClick: handlers.onShare }, 'Share'),
       place.osmRef ? h('a', { class: 'btn btn-small btn-ghost', href: osmUrl(place.osmRef), target: '_blank', rel: 'noopener' }, 'Edit on OpenStreetMap') : null,
     ),
     error ? h('p', { class: 'form-error' }, error) : null,

@@ -134,6 +134,14 @@ export function createDemoBackend({ storage = browserStorage(), now = () => Date
       return publicUser(currentUser());
     },
 
+    async updateDisplayName(name) {
+      const user = requireUser();
+      user.displayName = invalid(validateDisplayName(name));
+      save();
+      emit();
+      return publicUser(user);
+    },
+
     /** Demo mode uses the app's default rules. */
     async getPresenceRules() {
       return { radius: PRESENCE_RADIUS_M, maxAccuracy: MAX_ACCURACY_M };

@@ -130,6 +130,15 @@ describe.skipIf(!POSTGREST_URL)('Supabase backend against PostgREST', () => {
     expect(Number(row.avg_overall)).toBe(3.5);
   });
 
+  it('renames a user, and reviews show the new name', async () => {
+    const me = await backends.Alice.updateDisplayName('Alice B');
+    expect(me.displayName).toBe('Alice B');
+    const reviews = await backends.anon.getReviews(placeId);
+    expect(reviews.map((r) => r.display_name)).toContain('Alice B');
+    await rejectsWith(backends.Alice.updateDisplayName('alice@example.com'), 'validation');
+    await backends.Alice.updateDisplayName('Alice');
+  });
+
   it('deletes only your own review', async () => {
     await backends.Bob.deleteReview(placeId);
     const reviews = await backends.anon.getReviews(placeId);

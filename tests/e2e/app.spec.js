@@ -122,9 +122,9 @@ test('add a code and a review to an OpenStreetMap café', async ({ page }) => {
   await expect(sheet.locator('.rating-summary')).toContainText('3.0');
   await page.screenshot({ path: 'artifacts/05-review.png' });
 
-  // Data survives a reload.
+  // Data survives a reload, and the open bathroom (kept in the address bar) reopens by itself.
   await page.reload();
-  await pin(page, 'Example Coffee').click();
+  await expect(page.locator('#sheet h2')).toHaveText('Example Coffee');
   await expect(page.locator('#sheet .code-value')).toHaveText('<b>1984</b>');
 });
 
@@ -216,4 +216,45 @@ test('forgot password, resend email and change password (demo)', async ({ page }
   await dialog.getByLabel('Repeat it').fill('new-password-1');
   await dialog.getByRole('button', { name: 'Save password' }).click();
   await expect(page.locator('#toast')).toContainText('Password updated');
+});
+
+test('share a bathroom and open the shared link', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openApp(page);
+  await pin(page, 'Example Coffee').click();
+  await page.locator('#sheet').getByRole('button', { name: 'Share' }).click();
+  await expect(page.locator('#toast')).toContainText('Link copied');
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(link).toMatch(/#b=node%2F3003@42\.37410,-71\.12010$/);
+  // The address bar follows the open bathroom, and closing it clears the link.
+  expect(page.url()).toBe(link);
+  await page.getByRole('button', { name: 'Close details' }).click();
+  expect(page.url()).not.toContain('#b=');
+
+  // Someone opening the link lands on that bathroom.
+  await page.goto('about:blank');
+  await page.goto(link);
+  await expect(page.locator('#sheet h2')).toHaveText('Example Coffee');
+});
+
+test('a link to a bathroom that no longer exists says so', async ({ page }) => {
+  await openApp(page);
+  await page.goto('/#b=node%2F999999@42.37410,-71.12010');
+  await page.reload();
+  await expect(page.locator('#toast')).toContainText("Couldn't find that bathroom");
+});
+
+test('change your display name', async ({ page }) => {
+  await openApp(page);
+  await page.locator('#account-btn').click();
+  await signUp(page, 'Kenny');
+  await page.locator('#account-btn').click();
+  const dialog = page.locator('dialog[open]');
+  await dialog.getByLabel('Display name').fill('Kenneth C');
+  await dialog.getByRole('button', { name: 'Save name' }).click();
+  await expect(page.locator('#account-btn')).toHaveText('Kenneth C');
+  await page.locator('#account-btn').click();
+  await page.locator('dialog[open]').getByLabel('Display name').fill('me@mail.com');
+  await page.locator('dialog[open]').getByRole('button', { name: 'Save name' }).click();
+  await expect(page.locator('dialog[open] .form-error')).toContainText("can't contain @");
 });

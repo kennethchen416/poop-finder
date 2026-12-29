@@ -70,7 +70,8 @@ nothing published, every change tested. Needs-approval items are listed in the P
 
 - [x] On-site radius back to 150 m: migration `20261229085239_presence_radius_150m.sql`, applied to the live project (live check: 150)
 - [x] Offline support: last area + 40 most recently opened bathrooms saved on the device; service worker so the app opens with no signal; live-mode browser tests against a mocked Supabase
-- [ ] Share link to a bathroom
-- [ ] Change display name
+- [x] Share link to a bathroom (Share button; address bar follows the open bathroom; links open straight to it)
+- [x] Change display name (account dialog; checked against the real database layer)
+- [ ] New colour palette (mint-white, botanical green, coral)
 - [ ] Lighthouse audit and fixes
 - [ ] Verify, PR, morning report

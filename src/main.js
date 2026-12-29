@@ -10,6 +10,7 @@ import { mergePlaces, matchesFilter, FILTERS, nearestPlaces } from './lib/places
 import { checkPresence, snapBbox, bboxKey, formatDistance } from './lib/geo.js';
 import { AppError } from './lib/errors.js';
 import { createOfflineCache } from './lib/offlineCache.js';
+import { shareHash, shareUrl, parseShareHash } from './lib/share.js';
 import { timeAgo } from './lib/codes.js';
 import { REPORT_KINDS, LIMITS } from './lib/validate.js';
 import { MIN_FETCH_ZOOM, OFFLINE_PREVIEW, presenceRules, setPresenceRules } from './config.js';
@@ -99,6 +100,7 @@ async function refresh() {
   }
   renderMarkers();
   if (state.nearbyOpen && !state.selected) renderSheet();
+  openPendingShare();
 
   const problems = [];
   if (isOffline()) {
@@ -110,6 +112,41 @@ async function refresh() {
   }
   const shown = state.places.filter((p) => matchesFilter(p, state.filter)).length;
   setStatus(problems.length ? problems.join(' ') : shown === 0 ? 'No bathrooms here yet — tap + to add one' : null);
+}
+
+/** Open the bathroom from a shared link once it's on the map. */
+function openPendingShare() {
+  const target = state.pendingShare;
+  if (!target) return;
+  state.pendingShare = null;
+  const place = state.places.find((p) => p.key === target.key);
+  if (place) selectPlace(place);
+  else toast("Couldn't find that bathroom here. It may have been removed.", { tone: 'error' });
+}
+
+function followShareLink() {
+  const target = parseShareHash(location.hash);
+  if (!target || state.selected?.place.key === target.key) return;
+  state.pendingShare = target;
+  view.map.setView([target.lat, target.lon], 17);
+  refresh();
+}
+
+async function sharePlace(place) {
+  const url = shareUrl(place);
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: place.name, text: `${place.name} on Poop Finder`, url });
+      return;
+    }
+    await navigator.clipboard.writeText(url);
+    toast('Link copied.', { tone: 'good' });
+  } catch (err) {
+    if (err?.name === 'AbortError') return; // closed the share sheet
+    const input = h('input', { type: 'text', readonly: true, value: url });
+    openFormDialog({ title: 'Share this bathroom', body: [field('Link', input, 'Copy this link and send it.')] });
+    input.select();
+  }
 }
 
 function renderMarkers() {
@@ -141,8 +178,17 @@ function renderFilters() {
 // Place details sheet
 // ---------------------------------------------------------------------------
 
+function setHash(hash) {
+  try {
+    history.replaceState(null, '', hash || location.pathname + location.search);
+  } catch {
+    /* not allowed in some embedded views */
+  }
+}
+
 async function selectPlace(place, { fromList = false } = {}) {
   state.selected = { place, codes: null, reviews: null, loading: Boolean(place.appId), error: null, fromList };
+  setHash(shareHash(place));
   renderSheet();
   renderMarkers();
   view.panIntoView(place, coveredByPanel());
@@ -188,6 +234,7 @@ async function reloadSelected() {
 }
 
 function closeSheet() {
+  if (state.selected) setHash('');
   state.selected = null;
   state.nearbyOpen = false;
   $('sheet').hidden = true;
@@ -255,6 +302,7 @@ function renderSheet() {
     user: state.user,
     handlers: {
       onClose: closeSheet,
+      onShare: () => sharePlace(sel.place),
       onBack: sel.fromList ? backToList : null,
       onAddCode: () => requireSignIn(() => openCodeDialog(sel.place)),
       onChangeCode: (code) => requireSignIn(() => openCodeDialog(sel.place, code)),
@@ -574,10 +622,20 @@ function openAccountDialog() {
         },
       }, 'Reset demo data')
     : null;
+  const name = h('input', { name: 'display_name', type: 'text', required: true, maxlength: LIMITS.displayName, autocomplete: 'nickname', value: state.user.displayName });
   openFormDialog({
     title: 'Your account',
-    body: [h('p', null, 'Signed in as ', h('strong', null, state.user.displayName), '.'), h('p', { class: 'muted small' }, state.user.email)],
+    body: [
+      h('p', { class: 'muted small' }, 'Signed in as ', state.user.email),
+      field('Display name', name, 'Shown on your reviews.'),
+    ],
     secondary: [reset, h('button', { type: 'button', class: 'btn btn-ghost', onClick: () => openNewPasswordDialog() }, 'Change password'), signOut],
+    submitLabel: 'Save name',
+    onSubmit: async (data) => {
+      await state.backend.updateDisplayName(data.get('display_name'));
+      toast('Name saved.', { tone: 'good' });
+      reloadSelected();
+    },
   });
 }
 
@@ -654,6 +712,7 @@ async function start() {
   $('locate-btn').addEventListener('click', () => locateMe());
   $('add-btn').addEventListener('click', () => requireSignIn(openAddPlaceDialog));
   $('nearby-btn').addEventListener('click', openNearby);
+  window.addEventListener('hashchange', followShareLink);
   window.addEventListener('offline', () => refresh());
   window.addEventListener('online', () => {
     refresh();
@@ -671,7 +730,15 @@ async function start() {
 
   renderAccountButton();
   renderFilters();
+
+  // Opened from a shared link: start at that bathroom instead of the user's location.
+  const shared = parseShareHash(location.hash);
+  if (shared) {
+    state.pendingShare = shared;
+    view.map.setView([shared.lat, shared.lon], 17);
+  }
   refresh();
+  if (shared) return;
 
   // Only ask for location on load if permission was already granted (no surprise prompt).
   try {
