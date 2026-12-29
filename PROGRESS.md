@@ -30,6 +30,7 @@ _Last updated: 2026-12-24_
 - [x] Name: Poop Finder (repo: github.com/kennethchen416/poop-finder)
 
 - [ ] Testing: on-site radius temporarily 1 km (2026-12-29). Set back to 150 m after on-site testing.
+- [ ] GitHub still lists Claude as a contributor on the repo page (2026-12-29). The git history is clean: every commit on main is authored by kennethchen416, with no co-author lines, and GitHub's contributors API returns only kennethchen416. Likely a stale GitHub cache: recheck after the next merge; if it persists, ask GitHub Support to refresh the contributors cache.
 
 ### Next ideas (in rough priority order)
 1. Test on a real phone over https (GitHub Pages) with real Supabase
