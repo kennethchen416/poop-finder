@@ -29,6 +29,8 @@ _Last updated: 2026-12-24_
 - [ ] Decide the licence for user-contributed data (codes/reviews). Suggestion: ODbL, to match OpenStreetMap
 - [x] Name: Poop Finder (repo: github.com/kennethchen416/poop-finder)
 
+- [ ] Testing: on-site radius temporarily 1 km (2026-12-29). Set back to 150 m after on-site testing.
+
 ### Next ideas (in rough priority order)
 1. Test on a real phone over https (GitHub Pages) with real Supabase
 2. Pin clustering for dense areas

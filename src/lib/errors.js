@@ -1,4 +1,4 @@
-import { PRESENCE_RADIUS_M, MAX_ACCURACY_M } from '../config.js';
+import { presenceRules } from '../config.js';
 import { formatDistance } from './geo.js';
 
 /** An error with a machine code (matching the SQL `raise exception` names) and a friendly message. */
@@ -20,9 +20,9 @@ export function friendlyMessage(code, detail) {
     case 'location_denied':
       return 'Location access is blocked. Allow it in your browser settings to post or verify codes.';
     case 'poor_accuracy':
-      return `Your location is too rough${detail ? ` (±${detail} m)` : ''}. Step outside or wait a moment, then try again — we need ±${MAX_ACCURACY_M} m or better.`;
+      return `Your location is too rough${detail ? ` (±${detail} m)` : ''}. Step outside or wait a moment, then try again — we need ±${presenceRules.maxAccuracy} m or better.`;
     case 'too_far':
-      return `You need to be at the bathroom to do this (within ${PRESENCE_RADIUS_M} m)${detail ? ` — you're about ${formatDistance(Number(detail))} away` : ''}.`;
+      return `You need to be at the bathroom to do this (within ${formatDistance(presenceRules.radius)})${detail ? ` — you're about ${formatDistance(Number(detail))} away` : ''}.`;
     case 'place_unavailable':
       return 'Codes for this place have been removed at the owner’s request.';
     case 'invalid_code':

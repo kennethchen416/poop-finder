@@ -7,10 +7,10 @@ import { getPosition } from './ui/location.js';
 import { h, toast, hideToast, openFormDialog, closeDialog, field, starPicker } from './ui/dom.js';
 import { fetchOsmPlaces } from './lib/osm.js';
 import { mergePlaces, matchesFilter, FILTERS, nearestPlaces } from './lib/places.js';
-import { checkPresence, snapBbox, bboxKey } from './lib/geo.js';
+import { checkPresence, snapBbox, bboxKey, formatDistance } from './lib/geo.js';
 import { AppError } from './lib/errors.js';
 import { REPORT_KINDS, LIMITS } from './lib/validate.js';
-import { MIN_FETCH_ZOOM, PRESENCE_RADIUS_M, OFFLINE_PREVIEW } from './config.js';
+import { MIN_FETCH_ZOOM, OFFLINE_PREVIEW, presenceRules, setPresenceRules } from './config.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -299,7 +299,7 @@ function openCodeDialog(place, replacing = null) {
       h('label', { class: 'check' }, confirm, h('span', null, 'This is a restroom for customers or the public — not a home, office, dorm or staff-only room.')),
       h('p', { class: 'hint' }, demoPretend()
         ? 'Demo: pretending you’re at this bathroom.'
-        : `We’ll check you’re within ${PRESENCE_RADIUS_M} m of this bathroom. Only the distance is saved.`),
+        : `We’ll check you’re within ${formatDistance(presenceRules.radius)} of this bathroom. Only the distance is saved.`),
     ],
     submitLabel: replacing ? 'Check location & update' : 'Check location & post',
     busyLabel: 'Checking…',
@@ -556,7 +556,7 @@ function openAboutDialog() {
       h('h3', null, 'How codes stay accurate'),
       h('ul', null,
         h('li', null, 'Only signed-in users can post or check codes.'),
-        h('li', null, `You must be at the bathroom (within ${PRESENCE_RADIUS_M} m) to post a code, confirm or deny one, or report that it changed.`),
+        h('li', null, `You must be at the bathroom (within ${formatDistance(presenceRules.radius)}) to post a code, confirm or deny one, or report that it changed.`),
         h('li', null, 'A new code is “not verified” until someone else confirms it on site. The latest check wins.'),
         h('li', null, 'We store how far you were from the bathroom, never your location.')),
       h('h3', null, 'What belongs here'),
@@ -592,7 +592,13 @@ async function locateMe({ quiet = false } = {}) {
 
 async function start() {
   state.backend = await createBackend();
-  state.user = await state.backend.getUser();
+  const [user, rules] = await Promise.all([
+    state.backend.getUser(),
+    // If this fails we keep the defaults; the database still enforces its own rule.
+    state.backend.getPresenceRules().catch(() => null),
+  ]);
+  state.user = user;
+  if (rules) setPresenceRules(rules);
   state.backend.onPasswordRecovery(() => openNewPasswordDialog({ recovery: true }));
   state.backend.onAuthChange((user) => {
     state.user = user;

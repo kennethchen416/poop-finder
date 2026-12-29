@@ -61,6 +61,15 @@ export function createSupabaseBackend({ url, key, client } = {}) {
       return user;
     },
 
+    /** The on-site rules the database enforces, so the app's messages and pre-checks match them. */
+    async getPresenceRules() {
+      const [radius, maxAccuracy] = await Promise.all([
+        supabase.rpc('presence_radius_m').then(check),
+        supabase.rpc('max_accuracy_m').then(check),
+      ]);
+      return { radius: Number(radius), maxAccuracy: Number(maxAccuracy) };
+    },
+
     onAuthChange(cb) {
       listeners.add(cb);
       return () => listeners.delete(cb);
