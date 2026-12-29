@@ -2,7 +2,7 @@ import './styles.css';
 import { createBackend } from './data/backend.js';
 import { createMapView } from './ui/mapView.js';
 import { renderPlaceSheet } from './ui/placeSheet.js';
-import { icon, PIN_ICON } from './ui/icons.js';
+import { icon, pinHtml } from './ui/icons.js';
 import { renderNearbySheet } from './ui/nearbySheet.js';
 import { getPosition } from './ui/location.js';
 import { h, toast, hideToast, openFormDialog, closeDialog, field, starPicker } from './ui/dom.js';
@@ -640,6 +640,14 @@ function openAccountDialog() {
   });
 }
 
+function legendPin(kind) {
+  const holder = document.createElement('span');
+  holder.className = 'legend-pin';
+  holder.setAttribute('aria-hidden', 'true');
+  holder.innerHTML = pinHtml(kind); // static markup from icons.js, no user text
+  return holder;
+}
+
 function openAboutDialog() {
   openFormDialog({
     title: 'About Poop Finder',
@@ -647,10 +655,10 @@ function openAboutDialog() {
       h('p', null, 'An open-source map of bathrooms you can use — public ones, and customer restrooms with a door code.'),
       h('h3', null, 'Map pins'),
       h('ul', { class: 'legend' },
-        h('li', null, h('span', { class: 'pin pin--code', 'aria-hidden': 'true' }, icon(PIN_ICON.code, { size: 14 })), 'Has a door code'),
-        h('li', null, h('span', { class: 'pin pin--public', 'aria-hidden': 'true' }, icon(PIN_ICON.public, { size: 14 })), 'Public'),
-        h('li', null, h('span', { class: 'pin pin--customers', 'aria-hidden': 'true' }, icon(PIN_ICON.customers, { size: 14 })), 'Customers only'),
-        h('li', null, h('span', { class: 'pin pin--unknown', 'aria-hidden': 'true' }, icon(PIN_ICON.unknown, { size: 14 })), 'Access unknown')),
+        h('li', null, legendPin('code'), 'Has a door code'),
+        h('li', null, legendPin('public'), 'Public'),
+        h('li', null, legendPin('customers'), 'Customers only'),
+        h('li', null, legendPin('unknown'), 'Access unknown')),
       h('h3', null, 'How codes stay accurate'),
       h('ul', null,
         h('li', null, 'Only signed-in users can post or check codes.'),

@@ -34,3 +34,11 @@ export function icon(name, { size = 18, strokeWidth = 2 } = {}) {
 }
 
 export const iconHtml = (name, options) => icon(name, options).outerHTML;
+
+// Teardrop marker: the tip (32 x 42 box, tip at 16,41) sits on the bathroom's exact spot.
+const PIN_PATH = 'M16 1.5C8 1.5 1.5 7.8 1.5 15.6c0 10.4 12.6 23.3 13.5 24.2a1.4 1.4 0 0 0 2 0c.9-.9 13.5-13.8 13.5-24.2C30.5 7.8 24 1.5 16 1.5z';
+
+/** Markup for a map pin of the given kind (static: no user text goes in here). */
+export function pinHtml(kind, { selected = false } = {}) {
+  return `<span class="pin pin--${kind}${selected ? ' is-selected' : ''}"><svg class="pin-shape" viewBox="0 0 32 42" aria-hidden="true" focusable="false"><path d="${PIN_PATH}"/></svg><span class="pin-icon">${iconHtml(PIN_ICON[kind], { size: 16, strokeWidth: 2.25 })}</span></span>`;
+}

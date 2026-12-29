@@ -1,18 +1,52 @@
-import L from 'leaflet';
+import L from './leafletGlobal.js';
+import 'leaflet.markercluster';
 import 'leaflet/dist/leaflet.css';
-import { DEFAULT_CENTER, DEFAULT_ZOOM, TILE_URL, TILE_ATTRIBUTION } from '../config.js';
+import 'leaflet.markercluster/dist/MarkerCluster.css';
+import {
+  DEFAULT_CENTER, DEFAULT_ZOOM, TILE_URL, TILE_ATTRIBUTION, FALLBACK_TILE_URL, FALLBACK_TILE_ATTRIBUTION,
+} from '../config.js';
 import { markerKind } from '../lib/places.js';
+import { pinHtml } from './icons.js';
 
-import { PIN_ICON, iconHtml } from './icons.js';
+/** Pins group into numbered clusters only when zoomed out; from this zoom on, every pin shows. */
+export const CLUSTER_UNTIL_ZOOM = 16;
 
 function icon(place, selected) {
-  const kind = markerKind(place);
-  // Static markup only — the place name goes in the marker's title attribute, not here.
+  // Static markup only: the place name goes in the marker's title attribute, not here.
   return L.divIcon({
     className: 'pin-wrap',
-    html: `<span class="pin pin--${kind}${selected ? ' is-selected' : ''}">${iconHtml(PIN_ICON[kind], { size: 17, strokeWidth: 2.25 })}</span>`,
-    iconSize: [32, 32],
-    iconAnchor: [16, 16],
+    html: pinHtml(markerKind(place), { selected }),
+    iconSize: [32, 42],
+    iconAnchor: [16, 41], // the tip of the teardrop sits on the exact spot
+  });
+}
+
+function clusterIcon(cluster) {
+  const count = cluster.getChildCount();
+  const hasCode = cluster.getAllChildMarkers().some((m) => m.options.kind === 'code');
+  return L.divIcon({
+    className: 'cluster-wrap',
+    html: `<span class="cluster${hasCode ? ' cluster--code' : ''}" title="${count} bathrooms. Tap to zoom in">${count}</span>`,
+    iconSize: [40, 40],
+  });
+}
+
+/**
+ * Base map: CARTO Positron. If its tiles can't load at all (no key, quota, outage),
+ * switch to OpenStreetMap's own tiles so the map never goes blank.
+ */
+function addBaseMap(map) {
+  if (TILE_URL === 'none') return;
+  const layer = L.tileLayer(TILE_URL, { maxZoom: 20, maxNativeZoom: 18, attribution: TILE_ATTRIBUTION }).addTo(map);
+  if (TILE_URL === FALLBACK_TILE_URL) return;
+  let loaded = 0;
+  let failed = 0;
+  layer.on('tileload', () => loaded++);
+  layer.on('tileerror', () => {
+    if (++failed < 4 || loaded > 0) return;
+    layer.off();
+    map.removeLayer(layer);
+    L.tileLayer(FALLBACK_TILE_URL, { maxZoom: 19, attribution: FALLBACK_TILE_ATTRIBUTION }).addTo(map);
   });
 }
 
@@ -22,12 +56,20 @@ function icon(place, selected) {
  * @param {{onSelect:(place)=>void, onMove:()=>void}} handlers
  */
 export function createMapView(el, { onSelect, onMove }) {
-  const map = L.map(el, { zoomControl: false, attributionControl: true }).setView(DEFAULT_CENTER, DEFAULT_ZOOM);
+  const map = L.map(el, { zoomControl: false, attributionControl: true, maxZoom: 20 }).setView(DEFAULT_CENTER, DEFAULT_ZOOM);
   L.control.zoom({ position: 'bottomleft' }).addTo(map);
-  if (TILE_URL !== 'none') L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIBUTION }).addTo(map);
+  addBaseMap(map);
 
-  const layer = L.layerGroup().addTo(map);
-  const markers = new Map(); // key -> { marker, sig }
+  const layer = L.markerClusterGroup({
+    showCoverageOnHover: false,
+    spiderfyOnMaxZoom: false,
+    disableClusteringAtZoom: CLUSTER_UNTIL_ZOOM,
+    maxClusterRadius: 48,
+    // Only the visible area's bathrooms are loaded anyway; keeping them all on the page is cheap.
+    removeOutsideVisibleBounds: false,
+    iconCreateFunction: clusterIcon,
+  }).addTo(map);
+  const markers = new Map(); // key -> { marker, sig, place }
   let me = null;
 
   let moveTimer;
@@ -50,35 +92,40 @@ export function createMapView(el, { onSelect, onMove }) {
     /** Show these places; only changed markers are rebuilt. */
     setPlaces(places, selectedKey) {
       const keep = new Set();
+      const added = [];
       for (const place of places) {
         keep.add(place.key);
         const selected = place.key === selectedKey;
-        const sig = `${markerKind(place)}|${selected}|${place.lat},${place.lon}`;
+        const kind = markerKind(place);
+        const sig = `${kind}|${selected}|${place.lat},${place.lon}`;
         const existing = markers.get(place.key);
         if (existing && existing.sig === sig) {
           existing.place = place;
           continue;
         }
-        existing?.marker.remove();
+        if (existing) layer.removeLayer(existing.marker);
         const entry = { sig, place };
         entry.marker = L.marker([place.lat, place.lon], {
           icon: icon(place, selected),
+          kind,
           title: place.name,
           alt: place.name,
           keyboard: true,
           riseOnHover: true,
-          zIndexOffset: selected ? 1000 : markerKind(place) === 'code' ? 500 : 0,
-        })
-          .on('click', () => onSelect(entry.place))
-          .addTo(layer);
+          zIndexOffset: selected ? 1000 : kind === 'code' ? 500 : 0,
+        }).on('click', () => onSelect(entry.place));
+        added.push(entry.marker);
         markers.set(place.key, entry);
       }
+      const removed = [];
       for (const [key, entry] of markers) {
         if (!keep.has(key)) {
-          entry.marker.remove();
+          removed.push(entry.marker);
           markers.delete(key);
         }
       }
+      if (removed.length) layer.removeLayers(removed);
+      if (added.length) layer.addLayers(added);
     },
 
     showMe(position) {
@@ -91,7 +138,8 @@ export function createMapView(el, { onSelect, onMove }) {
     },
 
     flyTo(lat, lon, zoom) {
-      map.flyTo([lat, lon], Math.max(zoom ?? map.getZoom(), 16), { duration: 0.6 });
+      // Never stop inside the clustering zooms, so the chosen pin is visible on its own.
+      map.flyTo([lat, lon], Math.max(zoom ?? map.getZoom(), CLUSTER_UNTIL_ZOOM), { duration: 0.6 });
     },
 
     /**
@@ -103,8 +151,8 @@ export function createMapView(el, { onSelect, onMove }) {
       const size = map.getSize();
       const visibleW = size.x - right;
       const visibleH = size.y - bottom;
-      const margin = 40;
-      const inside = point.x >= margin && point.x <= visibleW - margin && point.y >= margin && point.y <= visibleH - margin;
+      const margin = 48;
+      const inside = point.x >= margin && point.x <= visibleW - margin && point.y >= margin + 30 && point.y <= visibleH - margin;
       if (!inside) map.panBy([point.x - visibleW / 2, point.y - visibleH / 2], { animate: true });
     },
   };

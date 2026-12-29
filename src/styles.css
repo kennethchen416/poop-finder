@@ -150,19 +150,30 @@ body:has(.sheet:not([hidden])) .fabs { display: none; }
 
 /* Map pins --------------------------------------------------------------- */
 .pin-wrap { background: none; border: none; }
-.pin .icon { display: block; }
 .btn .icon { flex: none; }
 .pin {
-  width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
-  color: #fff; border: 2px solid #fff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); transition: transform 0.15s;
+  position: relative; display: block; width: 32px; height: 42px; color: #fff;
+  --pin: var(--pin-unknown); transform-origin: 50% 100%; transition: transform 0.15s;
 }
-.pin--public { background: var(--pin-public); }
-.pin--customers { background: var(--pin-customers); }
-.pin--code { background: var(--pin-code); color: var(--cta-text); }
-.pin--unknown { background: var(--pin-unknown); }
-.pin.is-selected { transform: scale(1.3); border-color: var(--brand-ink); box-shadow: 0 0 0 4px rgba(14, 124, 91, 0.35), 0 2px 8px rgba(0, 0, 0, 0.4); }
-.leaflet-marker-icon:focus-visible .pin { outline: 3px solid var(--brand-ink); outline-offset: 2px; }
+.pin-shape { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--pin); stroke: #fff; stroke-width: 2; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.35)); }
+.pin-icon { position: absolute; left: 8px; top: 7.5px; width: 16px; height: 16px; display: grid; place-items: center; }
+.pin-icon .icon { display: block; }
+.pin--public { --pin: var(--pin-public); }
+.pin--customers { --pin: var(--pin-customers); }
+.pin--code { --pin: var(--pin-code); color: var(--cta-text); }
+.pin--unknown { --pin: var(--pin-unknown); }
+.pin.is-selected { transform: scale(1.3); }
+.pin.is-selected .pin-shape { stroke: var(--brand-ink); stroke-width: 2.5; filter: drop-shadow(0 0 4px rgba(14, 124, 91, 0.6)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4)); }
+
+/* Clusters of pins when zoomed out */
+.cluster-wrap { background: none; border: none; }
+.cluster {
+  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--brand); color: var(--brand-text); font: 700 14px/1 system-ui, sans-serif;
+  border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); cursor: pointer;
+}
+.cluster--code { box-shadow: 0 0 0 3px var(--pin-code), 0 2px 6px rgba(0, 0, 0, 0.35); }
+.leaflet-marker-icon:focus-visible .pin-shape { stroke: var(--brand-ink); stroke-width: 3; }
 
 /* Bottom sheet (phone) / side panel (desktop) ---------------------------- */
 .sheet {
@@ -255,7 +266,8 @@ body:has(.sheet:not([hidden])) .fabs { display: none; }
 .dialog p { margin: 0; }
 .dialog .legend { list-style: none; padding: 0; grid-template-columns: 1fr 1fr; gap: 8px; }
 .legend li { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
-.legend .pin { width: 26px; height: 26px; flex: none; }
+.legend-pin { display: block; width: 24px; height: 32px; flex: none; }
+.legend-pin .pin { transform: scale(0.75); transform-origin: 0 0; }
 .dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 .field { display: grid; gap: 6px; }
 .field label, .stars-input legend { font-weight: 600; font-size: 0.9rem; }

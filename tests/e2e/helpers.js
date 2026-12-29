@@ -12,6 +12,7 @@ export const FAR_AWAY = { latitude: 42.39, longitude: -71.1201, accuracy: 15 };
 /** Mock OpenStreetMap (tiles + Overpass) so tests never hit the network. */
 export async function mockOsm(page) {
   await page.route('https://tile.openstreetmap.org/**', (route) => route.fulfill({ body: TILE, contentType: 'image/png' }));
+  await page.route('https://basemaps.cartocdn.com/**', (route) => route.fulfill({ body: TILE, contentType: 'image/png' }));
   await page.route('https://overpass-api.de/**', (route) => route.fulfill({ body: fixture, contentType: 'application/json' }));
 }
 

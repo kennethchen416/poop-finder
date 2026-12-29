@@ -13,6 +13,7 @@ const TILE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQV
 test('opens offline and shows saved bathrooms', async ({ page, context }) => {
   // context.route also covers requests that pass through the service worker.
   await context.route('https://tile.openstreetmap.org/**', (r) => r.fulfill({ body: TILE, contentType: 'image/png' }));
+  await context.route('https://basemaps.cartocdn.com/**', (r) => r.fulfill({ body: TILE, contentType: 'image/png' }));
   await context.route('https://overpass-api.de/**', (r) => r.fulfill({ body: fixture, contentType: 'application/json' }));
 
   await page.goto('/');
