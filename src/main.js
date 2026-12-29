@@ -2,6 +2,7 @@ import './styles.css';
 import { createBackend } from './data/backend.js';
 import { createMapView } from './ui/mapView.js';
 import { renderPlaceSheet } from './ui/placeSheet.js';
+import { icon, PIN_ICON } from './ui/icons.js';
 import { renderNearbySheet } from './ui/nearbySheet.js';
 import { getPosition } from './ui/location.js';
 import { h, toast, hideToast, openFormDialog, closeDialog, field, starPicker } from './ui/dom.js';
@@ -646,10 +647,10 @@ function openAboutDialog() {
       h('p', null, 'An open-source map of bathrooms you can use — public ones, and customer restrooms with a door code.'),
       h('h3', null, 'Map pins'),
       h('ul', { class: 'legend' },
-        h('li', null, h('span', { class: 'pin pin--code', 'aria-hidden': 'true' }, '🔑'), 'Has a door code'),
-        h('li', null, h('span', { class: 'pin pin--public', 'aria-hidden': 'true' }, 'WC'), 'Public'),
-        h('li', null, h('span', { class: 'pin pin--customers', 'aria-hidden': 'true' }, 'WC'), 'Customers only'),
-        h('li', null, h('span', { class: 'pin pin--unknown', 'aria-hidden': 'true' }, 'WC'), 'Access unknown')),
+        h('li', null, h('span', { class: 'pin pin--code', 'aria-hidden': 'true' }, icon(PIN_ICON.code, { size: 14 })), 'Has a door code'),
+        h('li', null, h('span', { class: 'pin pin--public', 'aria-hidden': 'true' }, icon(PIN_ICON.public, { size: 14 })), 'Public'),
+        h('li', null, h('span', { class: 'pin pin--customers', 'aria-hidden': 'true' }, icon(PIN_ICON.customers, { size: 14 })), 'Customers only'),
+        h('li', null, h('span', { class: 'pin pin--unknown', 'aria-hidden': 'true' }, icon(PIN_ICON.unknown, { size: 14 })), 'Access unknown')),
       h('h3', null, 'How codes stay accurate'),
       h('ul', null,
         h('li', null, 'Only signed-in users can post or check codes.'),
@@ -705,6 +706,9 @@ async function start() {
   });
 
   view = createMapView($('map'), { onSelect: selectPlace, onMove: refresh });
+  $('nearby-btn').replaceChildren(icon('list', { size: 22 }));
+  $('locate-btn').replaceChildren(icon('locate', { size: 22 }));
+  $('add-btn').replaceChildren(icon('plus', { size: 26, strokeWidth: 2.5 }));
   $('demo-bar').hidden = state.backend.mode !== 'demo';
   if (OFFLINE_PREVIEW) $('demo-bar').querySelector('span').append(' · preview: no map or OpenStreetMap data');
   $('account-btn').addEventListener('click', () => (state.user ? openAccountDialog() : openAuthDialog('signin')));

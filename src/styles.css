@@ -150,14 +150,16 @@ body:has(.sheet:not([hidden])) .fabs { display: none; }
 
 /* Map pins --------------------------------------------------------------- */
 .pin-wrap { background: none; border: none; }
+.pin .icon { display: block; }
+.btn .icon { flex: none; }
 .pin {
   width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
-  font: 700 11px/1 system-ui, sans-serif; color: #fff; border: 2px solid #fff;
+  color: #fff; border: 2px solid #fff;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35); transition: transform 0.15s;
 }
 .pin--public { background: var(--pin-public); }
 .pin--customers { background: var(--pin-customers); }
-.pin--code { background: var(--pin-code); font-size: 15px; }
+.pin--code { background: var(--pin-code); color: var(--cta-text); }
 .pin--unknown { background: var(--pin-unknown); }
 .pin.is-selected { transform: scale(1.3); border-color: var(--brand-ink); box-shadow: 0 0 0 4px rgba(14, 124, 91, 0.35), 0 2px 8px rgba(0, 0, 0, 0.4); }
 .leaflet-marker-icon:focus-visible .pin { outline: 3px solid var(--brand-ink); outline-offset: 2px; }
@@ -179,7 +181,7 @@ body:has(.sheet:not([hidden])) .fabs { display: none; }
 .sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .sheet-head h2 { font-size: 1.25rem; line-height: 1.25; overflow-wrap: anywhere; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.chip { font-size: 0.75rem; padding: 3px 8px; border-radius: 999px; background: var(--neutral-bg); }
+.chip { display: inline-flex; align-items: center; gap: 4px; font-size: 0.75rem; padding: 3px 8px; border-radius: 999px; background: var(--neutral-bg); }
 .chip--public { background: var(--good-bg); color: var(--good); font-weight: 600; }
 .chip--customers { background: var(--warn-bg); color: var(--warn); font-weight: 600; }
 .chip--muted { color: var(--muted); }
@@ -253,8 +255,7 @@ body:has(.sheet:not([hidden])) .fabs { display: none; }
 .dialog p { margin: 0; }
 .dialog .legend { list-style: none; padding: 0; grid-template-columns: 1fr 1fr; gap: 8px; }
 .legend li { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; }
-.legend .pin { width: 26px; height: 26px; font-size: 9px; flex: none; }
-.legend .pin--code { font-size: 12px; }
+.legend .pin { width: 26px; height: 26px; flex: none; }
 .dialog-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 .field { display: grid; gap: 6px; }
 .field label, .stars-input legend { font-weight: 600; font-size: 0.9rem; }

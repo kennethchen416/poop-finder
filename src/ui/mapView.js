@@ -3,14 +3,14 @@ import 'leaflet/dist/leaflet.css';
 import { DEFAULT_CENTER, DEFAULT_ZOOM, TILE_URL, TILE_ATTRIBUTION } from '../config.js';
 import { markerKind } from '../lib/places.js';
 
-const GLYPH = { code: '🔑', public: 'WC', customers: 'WC', unknown: 'WC' };
+import { PIN_ICON, iconHtml } from './icons.js';
 
 function icon(place, selected) {
   const kind = markerKind(place);
   // Static markup only — the place name goes in the marker's title attribute, not here.
   return L.divIcon({
     className: 'pin-wrap',
-    html: `<span class="pin pin--${kind}${selected ? ' is-selected' : ''}">${GLYPH[kind]}</span>`,
+    html: `<span class="pin pin--${kind}${selected ? ' is-selected' : ''}">${iconHtml(PIN_ICON[kind], { size: 17, strokeWidth: 2.25 })}</span>`,
     iconSize: [32, 32],
     iconAnchor: [16, 16],
   });
