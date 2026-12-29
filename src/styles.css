@@ -80,7 +80,7 @@ a { color: var(--brand-ink); }
   background: var(--surface); border-bottom: 1px solid var(--border); z-index: 1000;
 }
 .topbar { background: var(--brand); color: var(--brand-text); border-bottom-color: transparent; }
-.topbar .btn, .topbar .icon-btn { background: rgba(255, 255, 255, 0.14); color: var(--brand-text); border-color: rgba(255, 255, 255, 0.4); }
+.topbar .btn, .topbar .icon-btn { background: rgba(0, 0, 0, 0.16); color: var(--brand-text); border-color: rgba(255, 255, 255, 0.45); }
 .topbar :focus-visible { outline-color: #FFFFFF; }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 1.05rem; }
 .topbar-actions { display: flex; align-items: center; gap: 8px; min-width: 0; }

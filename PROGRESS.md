@@ -73,5 +73,5 @@ nothing published, every change tested. Needs-approval items are listed in the P
 - [x] Share link to a bathroom (Share button; address bar follows the open bathroom; links open straight to it)
 - [x] Change display name (account dialog; checked against the real database layer)
 - [x] New colour palette: mint-white #F2FBF7 canvas, botanical green #0E7C5B top bar/structure, coral #FF5E5B main buttons (dark text on coral for contrast); contrast test for every colour pair in light and dark mode
-- [ ] Lighthouse audit and fixes
+- [x] Lighthouse audit: fixed low-contrast top-bar buttons; accessibility 100 and SEO 100 in light and dark mode; performance 94–98
 - [ ] Verify, PR, morning report

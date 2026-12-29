@@ -51,6 +51,16 @@ Short records of choices made while building v1, and why. Change any of them —
 - **Account recovery** uses Supabase's reset-password email; the link returns to the app, which asks for a new password. Reset requests never reveal whether an account exists. Users can also change their password and resend the confirmation email.
 - **Login settings** couldn't be pushed by the workflow: `supabase config push` needs Add-ons (read) and Project settings (read-write) on the token. Rather than widen the token unattended, the step now warns and the settings are documented for the dashboard.
 
+## Offline
+
+- **What's saved on the phone:** the bathrooms in the last area loaded, plus the codes and reviews of the 40 most recently opened bathrooms (all public data; nothing about the user). Shown only when loading fails, with a "saved X ago" note.
+- **Service worker:** pages are network-first (a new release shows immediately); hashed build files are cache-first. Map tiles, OpenStreetMap and Supabase are never handled by it. Saved files are matched ignoring `Vary`, because script requests carry an Origin header that would otherwise make every saved copy miss.
+
+## Look
+
+- Palette: mint-white `#F2FBF7` canvas, botanical green `#0E7C5B` for structure (top bar, active filter, verified), coral `#FF5E5B` for the main action on each screen. Coral buttons use dark text: white on coral is only 3:1. A unit test checks every text/background pair is at least 4.5:1 in light and dark mode. The "you are here" dot stays blue, as on most maps.
+- Lighthouse (phone profile, 2026-12-29): accessibility 100, SEO 100, performance 94–98, best practices 96 (the deduction is map-tile errors from the test machine's blocked network).
+
 ## Known limits (v1)
 
 - **GPS spoofing.** A determined user can fake their location. Ideas for later: require two independent confirmations, weight votes by account age/reputation, flag accounts that "teleport".

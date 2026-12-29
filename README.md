@@ -14,6 +14,8 @@ What you can do: browse the map or a **Nearby** list sorted by walking distance,
 confirm or report changed codes on site, review bathrooms, add missing ones, and report problems. Accounts use
 email + password with confirmation, password reset and change password.
 
+**Also:** a Nearby list sorted by walking distance, "open now" from OpenStreetMap hours, share links that open straight to a bathroom, password reset, and offline use: recently viewed bathrooms and their codes are kept on the phone, and the app opens with no signal (handy in basements).
+
 ## How codes work
 
 | Action | Who | Where |
