@@ -10,12 +10,20 @@ export const SUPABASE_KEY = env.VITE_SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABA
 export const BACKEND_MODE = SUPABASE_URL && SUPABASE_KEY ? 'supabase' : 'demo';
 
 /**
- * Presence rules for posting, confirming and changing codes.
- * Must match presence_radius_m() and max_accuracy_m() in the SQL migration
- * (tests/db/schema.test.js checks this).
+ * Default presence rules for posting, confirming and changing codes (used in demo mode).
+ * With Supabase, the app reads the live values from the database's presence_radius_m()
+ * and max_accuracy_m() at start-up, so the database is the single source of truth.
  */
 export const PRESENCE_RADIUS_M = 150;
 export const MAX_ACCURACY_M = 100;
+
+/** The rules in force right now. Read these at call time; setPresenceRules() updates them. */
+export const presenceRules = { radius: PRESENCE_RADIUS_M, maxAccuracy: MAX_ACCURACY_M };
+
+export function setPresenceRules({ radius, maxAccuracy } = {}) {
+  if (Number.isFinite(radius) && radius > 0) presenceRules.radius = radius;
+  if (Number.isFinite(maxAccuracy) && maxAccuracy > 0) presenceRules.maxAccuracy = maxAccuracy;
+}
 
 /** A code with no on-site confirmation for this long is shown as "may be outdated". */
 export const CODE_STALE_DAYS = 60;

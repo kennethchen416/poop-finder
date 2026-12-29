@@ -12,7 +12,7 @@ const { POSTGREST_URL, JWT_SECRET, DATABASE_URL } = process.env;
 
 const PLACE = { osmRef: 'node/9001', name: 'API Cafe', lat: 42.3732, lon: -71.1189, access: 'customers', appId: null };
 const NEAR = { lat: 42.3736, lon: -71.1189, accuracy: 20 };
-const FAR = { lat: 42.377, lon: -71.1189, accuracy: 20 };
+const FAR = { lat: 42.3932, lon: -71.1189, accuracy: 20 }; // ~2.2 km away
 
 const b64url = (v) => Buffer.from(typeof v === 'string' ? v : JSON.stringify(v)).toString('base64url');
 function jwt(claims) {
@@ -63,6 +63,11 @@ describe.skipIf(!POSTGREST_URL)('Supabase backend against PostgREST', () => {
     await db?.end();
   });
 
+  it('reads the on-site rules the database enforces', async () => {
+    const { rows } = await db.query('select public.presence_radius_m() as r, public.max_accuracy_m() as a');
+    expect(await backends.anon.getPresenceRules()).toEqual({ radius: rows[0].r, maxAccuracy: rows[0].a });
+  });
+
   it('loads the signed-in user with their display name', async () => {
     expect(await backends.Alice.getUser()).toEqual({ id: users.Alice.id, email: 'alice@example.com', displayName: 'Alice' });
     expect(await backends.anon.getUser()).toBeNull();
@@ -83,7 +88,7 @@ describe.skipIf(!POSTGREST_URL)('Supabase backend against PostgREST', () => {
     const err = await backends.Bob.submitCode({ placeId, code: '1111', position: FAR }).catch((e) => e);
     expect(err).toBeInstanceOf(AppError);
     expect(err.code).toBe('too_far');
-    expect(err.message).toMatch(/about 4\d\d m away/);
+    expect(err.message).toMatch(/about 2\.2 km away/);
     await rejectsWith(backends.Alice.voteCode({ codeId, works: true, position: NEAR }), 'own_code');
     await rejectsWith(backends.Bob.submitCode({ placeId, code: '2580#', position: NEAR }), 'duplicate_code');
     await rejectsWith(backends.anon.ensurePlace({ ...PLACE, osmRef: 'node/9002' }), 'not_signed_in');

@@ -4,7 +4,7 @@
 
 import { checkPresence } from '../lib/geo.js';
 import { AppError } from '../lib/errors.js';
-import { DEFAULT_CENTER, MAX_ACCURACY_M } from '../config.js';
+import { DEFAULT_CENTER, presenceRules, PRESENCE_RADIUS_M, MAX_ACCURACY_M } from '../config.js';
 import {
   validateCode, validateNote, validateReview, validateReport, validatePlaceName,
   validateDisplayName, validateEmail, validatePassword,
@@ -134,6 +134,11 @@ export function createDemoBackend({ storage = browserStorage(), now = () => Date
       return publicUser(currentUser());
     },
 
+    /** Demo mode uses the app's default rules. */
+    async getPresenceRules() {
+      return { radius: PRESENCE_RADIUS_M, maxAccuracy: MAX_ACCURACY_M };
+    },
+
     onAuthChange(cb) {
       listeners.add(cb);
       return () => listeners.delete(cb);
@@ -213,7 +218,7 @@ export function createDemoBackend({ storage = browserStorage(), now = () => Date
       const user = requireUser();
       const n = invalid(validatePlaceName(name));
       if (!position || !Number.isFinite(position.lat) || !Number.isFinite(position.lon)) throw new AppError('no_location');
-      if (position.accuracy > MAX_ACCURACY_M) throw new AppError('poor_accuracy', Math.round(position.accuracy));
+      if (position.accuracy > presenceRules.maxAccuracy) throw new AppError('poor_accuracy', Math.round(position.accuracy));
       const recent = state.places.filter((p) => p.created_by === user.id && !p.osm_ref && now() - Date.parse(p.created_at) < DAY);
       if (recent.length >= 10) throw new AppError('rate_limited');
       const row = {

@@ -257,3 +257,22 @@ describe('nearby', async () => {
     expect(walkingTime(800)).toBe('10 min walk');
   });
 });
+
+describe('presence rules from the database', async () => {
+  const { presenceRules, setPresenceRules, PRESENCE_RADIUS_M, MAX_ACCURACY_M } = await import('../../src/config.js');
+  const { friendlyMessage } = await import('../../src/lib/errors.js');
+
+  it('uses the live radius in checks and messages, and ignores bad values', () => {
+    const near1km = { lat: PLACE.lat + 900 / 111195, lon: PLACE.lon, accuracy: 20 };
+    try {
+      expect(checkPresence(near1km, PLACE).ok).toBe(false);
+      setPresenceRules({ radius: 1000, maxAccuracy: 100 });
+      expect(checkPresence(near1km, PLACE).ok).toBe(true);
+      expect(friendlyMessage('too_far', 1200)).toMatch(/within 1 km.*1\.2 km away/);
+      setPresenceRules({ radius: NaN, maxAccuracy: -5 });
+      expect(presenceRules).toEqual({ radius: 1000, maxAccuracy: 100 });
+    } finally {
+      setPresenceRules({ radius: PRESENCE_RADIUS_M, maxAccuracy: MAX_ACCURACY_M });
+    }
+  });
+});

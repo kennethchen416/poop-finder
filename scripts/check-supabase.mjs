@@ -30,7 +30,8 @@ await check('places_in_bbox()', () => supabase.rpc('places_in_bbox', { min_lat: 
 await check('places table', () => supabase.from('places').select('id, name').limit(3));
 await check('reviews with display names', () => supabase.from('reviews').select('id, profiles(display_name)').limit(3));
 await check('place_codes()', () => supabase.rpc('place_codes', { p_place_id: '00000000-0000-0000-0000-000000000000' }));
-await check('presence rules', () => supabase.rpc('presence_radius_m'));
+await check('on-site radius (m)', () => supabase.rpc('presence_radius_m'));
+await check('required location accuracy (m)', () => supabase.rpc('max_accuracy_m'));
 
 // Things a visitor must NOT be able to do
 const { error: writeError } = await supabase.from('codes').insert({ place_id: '00000000-0000-0000-0000-000000000000', code: 'x' });

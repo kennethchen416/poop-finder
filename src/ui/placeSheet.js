@@ -3,7 +3,8 @@ import { sortCodes, describeChecks, timeAgo, CODE_STATUS } from '../lib/codes.js
 import { summarizeReviews, stars } from '../lib/reviews.js';
 import { ACCESS_LABELS, directionsUrl } from '../lib/places.js';
 import { osmUrl } from '../lib/osm.js';
-import { PRESENCE_RADIUS_M } from '../config.js';
+import { presenceRules } from '../config.js';
+import { formatDistance } from '../lib/geo.js';
 import { openLabel } from '../lib/hours.js';
 
 function detailChips(place) {
@@ -103,7 +104,7 @@ export function renderPlaceSheet(container, { place, codes, reviews, loading, er
       ? h('details', { class: 'history' }, h('summary', null, `Previous codes (${oldCodes.length})`),
           h('ul', { class: 'code-list' }, oldCodes.map((c) => codeCard(c, { user, ...handlers }))))
       : null,
-    h('p', { class: 'hint' }, `Posting or checking a code needs you within ${PRESENCE_RADIUS_M} m of this bathroom. Only the distance is saved, not your location.`),
+    h('p', { class: 'hint' }, `Posting or checking a code needs you within ${formatDistance(presenceRules.radius)} of this bathroom. Only the distance is saved, not your location.`),
   );
 
   const reviewsSection = h(

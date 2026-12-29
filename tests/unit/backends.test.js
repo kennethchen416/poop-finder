@@ -177,6 +177,12 @@ describe('supabase backend (calls the right functions)', () => {
     };
   }
 
+  it('reads the on-site rules from the database', async () => {
+    const client = fakeClient({ presence_radius_m: { data: 1000, error: null }, max_accuracy_m: { data: 100, error: null } });
+    const b = createSupabaseBackend({ client });
+    expect(await b.getPresenceRules()).toEqual({ radius: 1000, maxAccuracy: 100 });
+  });
+
   it('maps presence errors from the database', async () => {
     const client = fakeClient({ submit_code: { data: null, error: { message: 'too_far', details: '420', code: 'P0001' } } });
     const b = createSupabaseBackend({ client });

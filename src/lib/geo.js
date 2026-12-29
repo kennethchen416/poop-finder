@@ -1,4 +1,4 @@
-import { PRESENCE_RADIUS_M, MAX_ACCURACY_M } from '../config.js';
+import { presenceRules } from '../config.js';
 
 const EARTH_RADIUS_M = 6371000;
 const toRad = (deg) => (deg * Math.PI) / 180;
@@ -18,7 +18,7 @@ export function distanceMeters(a, b) {
  * @param {{lat:number, lon:number, accuracy:number}|null} position
  * @param {{lat:number, lon:number}} place
  */
-export function checkPresence(position, place, { radius = PRESENCE_RADIUS_M, maxAccuracy = MAX_ACCURACY_M } = {}) {
+export function checkPresence(position, place, { radius = presenceRules.radius, maxAccuracy = presenceRules.maxAccuracy } = {}) {
   if (!position || !Number.isFinite(position.lat) || !Number.isFinite(position.lon) || !Number.isFinite(position.accuracy)) {
     return { ok: false, reason: 'no_location' };
   }
@@ -36,7 +36,7 @@ export function checkPresence(position, place, { radius = PRESENCE_RADIUS_M, max
 export function formatDistance(meters) {
   if (!Number.isFinite(meters)) return '';
   if (meters < 1000) return `${Math.round(meters)} m`;
-  return `${(meters / 1000).toFixed(meters < 10000 ? 1 : 0)} km`;
+  return `${(meters / 1000).toFixed(meters < 10000 ? 1 : 0).replace(/\.0$/, '')} km`;
 }
 
 /**

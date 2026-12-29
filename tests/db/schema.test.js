@@ -5,7 +5,6 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import pg from 'pg';
-import { PRESENCE_RADIUS_M, MAX_ACCURACY_M } from '../../src/config.js';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -13,7 +12,9 @@ const DATABASE_URL = process.env.DATABASE_URL;
 // Harvard Square-ish test coordinates.
 const PLACE = { lat: 42.3732, lon: -71.1189 };
 const NEAR = { lat: 42.3736, lon: -71.1189, acc: 20 }; // ~45 m away
-const FAR = { lat: 42.3770, lon: -71.1189, acc: 20 }; // ~420 m away
+// Set in beforeAll to just outside whatever radius the migrations define.
+let FAR;
+let RADIUS;
 
 describe.skipIf(!DATABASE_URL)('database schema and security', () => {
   let admin; // superuser connection used to create the test database
@@ -84,6 +85,9 @@ describe.skipIf(!DATABASE_URL)('database schema and security', () => {
       await db.query(readFileSync(join(dir, file), 'utf8'));
     }
 
+    RADIUS = (await q1(db, 'select public.presence_radius_m() as r')).r;
+    FAR = { lat: PLACE.lat + (RADIUS + 300) / 111195, lon: PLACE.lon, acc: 20 };
+
     for (const [name, meta] of [
       ['alice', { display_name: 'Alice' }],
       ['bob', { display_name: 'Bob' }],
@@ -103,10 +107,11 @@ describe.skipIf(!DATABASE_URL)('database schema and security', () => {
     await admin?.end();
   });
 
-  it('keeps presence rules in sync with the app config', async () => {
-    const row = await q1(db, 'select public.presence_radius_m() as r, public.max_accuracy_m() as a');
-    expect(row.r).toBe(PRESENCE_RADIUS_M);
-    expect(row.a).toBe(MAX_ACCURACY_M);
+  it('lets anyone read the presence rules (the app reads them at start-up)', async () => {
+    const row = await as('anon', (c) => q1(c, 'select public.presence_radius_m() as r, public.max_accuracy_m() as a'));
+    expect(row.r).toBe(RADIUS);
+    expect(row.r).toBeGreaterThan(0);
+    expect(row.a).toBeGreaterThan(0);
   });
 
   it('computes distances correctly', async () => {
