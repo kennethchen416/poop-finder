@@ -12,7 +12,7 @@ Short records of choices made while building v1, and why. Change any of them —
 
 **The most recent on-site check wins.** If the last check was "didn't work", the code shows "Reported not working" even if older checks said it worked. Codes change, so recency matters more than totals.
 
-**The radius lives in the database.** `presence_radius_m()` and `max_accuracy_m()` are the single source of truth; the app reads them at start-up for its messages and pre-checks (demo mode uses the defaults in `src/config.js`). To change the radius, add a migration that redefines `presence_radius_m()` and apply it. No app redeploy is needed. **Currently 1 km for testing (since 2026-12-29); the intended value is 150 m.**
+**The radius lives in the database.** `presence_radius_m()` and `max_accuracy_m()` are the single source of truth; the app reads them at start-up for its messages and pre-checks (demo mode uses the defaults in `src/config.js`). To change the radius, add a migration that redefines `presence_radius_m()` and apply it. No app redeploy is needed. It was widened to 1 km for on-site testing on 2026-12-29 and set back to 150 m the same day (`20261229085239_presence_radius_150m.sql`).
 
 **Location rules (your request: "you must be at the location").** Posting a code, confirming/denying, reporting a change and adding a new bathroom require a location fix with accuracy ±100 m or better, within 150 m of the bathroom. 150 m allows for GPS drift indoors and big buildings; tighten it in `presence_radius_m()` (SQL) and `PRESENCE_RADIUS_M` (`src/config.js`) — a test fails if they disagree.
 
@@ -51,12 +51,22 @@ Short records of choices made while building v1, and why. Change any of them —
 - **Account recovery** uses Supabase's reset-password email; the link returns to the app, which asks for a new password. Reset requests never reveal whether an account exists. Users can also change their password and resend the confirmation email.
 - **Login settings** couldn't be pushed by the workflow: `supabase config push` needs Add-ons (read) and Project settings (read-write) on the token. Rather than widen the token unattended, the step now warns and the settings are documented for the dashboard.
 
+## Offline
+
+- **What's saved on the phone:** the bathrooms in the last area loaded, plus the codes and reviews of the 40 most recently opened bathrooms (all public data; nothing about the user). Shown only when loading fails, with a "saved X ago" note.
+- **Service worker:** pages are network-first (a new release shows immediately); hashed build files are cache-first. Map tiles, OpenStreetMap and Supabase are never handled by it. Saved files are matched ignoring `Vary`, because script requests carry an Origin header that would otherwise make every saved copy miss.
+
+## Look
+
+- Palette: mint-white `#F2FBF7` canvas, botanical green `#0E7C5B` for structure (top bar, active filter, verified), coral `#FF5E5B` for the main action on each screen. Coral buttons use dark text: white on coral is only 3:1. A unit test checks every text/background pair is at least 4.5:1 in light and dark mode. The "you are here" dot stays blue, as on most maps.
+- Base map: CARTO Positron when a free CARTO key is built in (repo variable `CARTO_KEY`), OpenStreetMap's own tiles otherwise. CARTO has served blank "API key required" tiles to keyless requests since September 2026; those tiles load successfully, so the app can't detect them and must not ask CARTO without a key. If CARTO refuses a key outright (403, e.g. a key restricted to other websites), the app switches to OpenStreetMap after four failed tiles with none loaded.
+- Lighthouse (phone profile, 2026-12-29): accessibility 100, SEO 100, performance 94–98, best practices 96 (the deduction is map-tile errors from the test machine's blocked network).
+
 ## Known limits (v1)
 
 - **GPS spoofing.** A determined user can fake their location. Ideas for later: require two independent confirmations, weight votes by account age/reputation, flag accounts that "teleport".
 - **OSM coordinates are trusted from the client** the first time a place is saved (`ensure_osm_place`). A malicious client could save an OSM id with wrong coordinates. Fix later with a server-side check against Overpass (e.g. an Edge Function).
 - **Codes are public to anyone.** That's the point of the app, but it means businesses may object — hence the removal flow.
-- **No clustering** of pins; fine at zoom ≥ 14 where data loads. Add clustering if dense cities feel crowded.
 - **Map tiles and Overpass** use free public servers with fair-use limits (see README).
 
 ## Tech

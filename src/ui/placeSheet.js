@@ -1,4 +1,5 @@
 import { h } from './dom.js';
+import { icon } from './icons.js';
 import { sortCodes, describeChecks, timeAgo, CODE_STATUS } from '../lib/codes.js';
 import { summarizeReviews, stars } from '../lib/reviews.js';
 import { ACCESS_LABELS, directionsUrl } from '../lib/places.js';
@@ -14,10 +15,10 @@ function detailChips(place) {
   if (hours) chips.push(h('span', { class: `chip ${hours.open ? 'chip--open' : 'chip--closed'}` }, hours.text));
   if (d.fee === true) chips.push(h('span', { class: 'chip' }, 'Fee'));
   if (d.fee === false && place.access === 'public') chips.push(h('span', { class: 'chip' }, 'Free'));
-  if (d.wheelchair === true) chips.push(h('span', { class: 'chip' }, '♿ Accessible'));
-  if (d.wheelchair === 'limited') chips.push(h('span', { class: 'chip' }, '♿ Partly accessible'));
+  if (d.wheelchair === true) chips.push(h('span', { class: 'chip' }, icon('accessible', { size: 14 }), 'Accessible'));
+  if (d.wheelchair === 'limited') chips.push(h('span', { class: 'chip' }, icon('accessible', { size: 14 }), 'Partly accessible'));
   if (d.wheelchair === false) chips.push(h('span', { class: 'chip chip--muted' }, 'Not wheelchair accessible'));
-  if (d.changingTable === true) chips.push(h('span', { class: 'chip' }, 'Changing table'));
+  if (d.changingTable === true) chips.push(h('span', { class: 'chip' }, icon('baby', { size: 14 }), 'Changing table'));
   if (d.unisex) chips.push(h('span', { class: 'chip' }, 'All-gender'));
   if (d.level != null && d.level !== '') chips.push(h('span', { class: 'chip' }, `Level ${d.level}`));
   if (place.kind === 'user') chips.push(h('span', { class: 'chip chip--muted' }, 'Added by a user'));
@@ -82,7 +83,7 @@ function reviewItem(review, user) {
  * @param {{place:object, codes:Array|null, reviews:Array|null, loading:boolean, error:string|null, user:object|null,
  *          handlers:object}} state
  */
-export function renderPlaceSheet(container, { place, codes, reviews, loading, error, user, handlers }) {
+export function renderPlaceSheet(container, { place, codes, reviews, loading, error, savedAt, user, handlers }) {
   const sorted = sortCodes(codes ?? []);
   const currentCodes = sorted.filter((c) => c.status !== 'changed');
   const oldCodes = sorted.filter((c) => c.status === 'changed');
@@ -138,10 +139,12 @@ export function renderPlaceSheet(container, { place, codes, reviews, loading, er
     h(
       'div',
       { class: 'sheet-links' },
-      h('a', { class: 'btn btn-small', href: directionsUrl(place), target: '_blank', rel: 'noopener' }, 'Directions'),
+      h('a', { class: 'btn btn-small', href: directionsUrl(place), target: '_blank', rel: 'noopener' }, icon('directions', { size: 16 }), 'Directions'),
+      h('button', { type: 'button', class: 'btn btn-small', onClick: handlers.onShare }, icon('share', { size: 16 }), 'Share'),
       place.osmRef ? h('a', { class: 'btn btn-small btn-ghost', href: osmUrl(place.osmRef), target: '_blank', rel: 'noopener' }, 'Edit on OpenStreetMap') : null,
     ),
     error ? h('p', { class: 'form-error' }, error) : null,
+    savedAt ? h('p', { class: 'offline-note', role: 'status' }, `No connection. Showing what was saved on this phone ${timeAgo(savedAt)}.`) : null,
     codesSection,
     reviewsSection,
     h('footer', { class: 'sheet-foot' }, h('button', { type: 'button', class: 'link-btn small', onClick: () => handlers.onReportPlace() }, 'Report a problem with this place')),

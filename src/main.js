@@ -2,6 +2,7 @@ import './styles.css';
 import { createBackend } from './data/backend.js';
 import { createMapView } from './ui/mapView.js';
 import { renderPlaceSheet } from './ui/placeSheet.js';
+import { icon, pinHtml } from './ui/icons.js';
 import { renderNearbySheet } from './ui/nearbySheet.js';
 import { getPosition } from './ui/location.js';
 import { h, toast, hideToast, openFormDialog, closeDialog, field, starPicker } from './ui/dom.js';
@@ -9,6 +10,9 @@ import { fetchOsmPlaces } from './lib/osm.js';
 import { mergePlaces, matchesFilter, FILTERS, nearestPlaces } from './lib/places.js';
 import { checkPresence, snapBbox, bboxKey, formatDistance } from './lib/geo.js';
 import { AppError } from './lib/errors.js';
+import { createOfflineCache } from './lib/offlineCache.js';
+import { shareHash, shareUrl, parseShareHash } from './lib/share.js';
+import { timeAgo } from './lib/codes.js';
 import { REPORT_KINDS, LIMITS } from './lib/validate.js';
 import { MIN_FETCH_ZOOM, OFFLINE_PREVIEW, presenceRules, setPresenceRules } from './config.js';
 
@@ -28,6 +32,8 @@ const state = {
 };
 
 let view;
+const offline = createOfflineCache();
+const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
 
 // ---------------------------------------------------------------------------
 // Loading bathrooms for the visible area
@@ -65,6 +71,29 @@ async function refresh() {
   if (osm.status === 'rejected' && osm.reason?.name === 'AbortError') return;
   state.places = mergePlaces(osm.status === 'fulfilled' ? osm.value : [], app.status === 'fulfilled' ? app.value : []);
 
+  // No OpenStreetMap data (offline or the server is busy): add bathrooms saved on this device.
+  let savedAt = null;
+  if (osm.status === 'rejected') {
+    const saved = offline.offlinePlaces();
+    const have = new Set(state.places.map((p) => p.key));
+    const extra = saved.places.filter((p) => !have.has(p.key));
+    if (extra.length) {
+      state.places = [...state.places, ...extra];
+      savedAt = saved.savedAt;
+    }
+  } else if (app.status === 'fulfilled') {
+    offline.saveArea(state.places);
+  }
+  // Our database unreachable: restore each bathroom's link to its codes from the saved copy,
+  // so opening it can show the saved codes instead of "no code listed".
+  if (app.status === 'rejected') {
+    const saved = new Map(offline.offlinePlaces().places.map((p) => [p.key, p]));
+    state.places = state.places.map((p) => {
+      const s = saved.get(p.key);
+      return !p.appId && s?.appId ? { ...p, appId: s.appId, summary: s.summary } : p;
+    });
+  }
+
   // Keep the open sheet in sync with fresh summary data.
   if (state.selected) {
     const fresh = state.places.find((p) => p.key === state.selected.place.key);
@@ -72,12 +101,53 @@ async function refresh() {
   }
   renderMarkers();
   if (state.nearbyOpen && !state.selected) renderSheet();
+  openPendingShare();
 
   const problems = [];
-  if (osm.status === 'rejected') problems.push(osm.reason?.message || 'Couldn’t load OpenStreetMap data.');
-  if (app.status === 'rejected') problems.push(app.reason?.message || 'Couldn’t load codes and reviews.');
+  if (isOffline()) {
+    problems.push(savedAt ? `You're offline. Showing bathrooms saved on this phone (${timeAgo(savedAt)}).` : "You're offline.");
+  } else {
+    if (osm.status === 'rejected') problems.push(osm.reason?.message || 'Couldn’t load OpenStreetMap data.');
+    if (app.status === 'rejected') problems.push(app.reason?.message || 'Couldn’t load codes and reviews.');
+    if (savedAt) problems.push(`Showing saved bathrooms (${timeAgo(savedAt)}).`);
+  }
   const shown = state.places.filter((p) => matchesFilter(p, state.filter)).length;
   setStatus(problems.length ? problems.join(' ') : shown === 0 ? 'No bathrooms here yet — tap + to add one' : null);
+}
+
+/** Open the bathroom from a shared link once it's on the map. */
+function openPendingShare() {
+  const target = state.pendingShare;
+  if (!target) return;
+  state.pendingShare = null;
+  const place = state.places.find((p) => p.key === target.key);
+  if (place) selectPlace(place);
+  else toast("Couldn't find that bathroom here. It may have been removed.", { tone: 'error' });
+}
+
+function followShareLink() {
+  const target = parseShareHash(location.hash);
+  if (!target || state.selected?.place.key === target.key) return;
+  state.pendingShare = target;
+  view.map.setView([target.lat, target.lon], 17);
+  refresh();
+}
+
+async function sharePlace(place) {
+  const url = shareUrl(place);
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: place.name, text: `${place.name} on Poop Finder`, url });
+      return;
+    }
+    await navigator.clipboard.writeText(url);
+    toast('Link copied.', { tone: 'good' });
+  } catch (err) {
+    if (err?.name === 'AbortError') return; // closed the share sheet
+    const input = h('input', { type: 'text', readonly: true, value: url });
+    openFormDialog({ title: 'Share this bathroom', body: [field('Link', input, 'Copy this link and send it.')] });
+    input.select();
+  }
 }
 
 function renderMarkers() {
@@ -109,8 +179,17 @@ function renderFilters() {
 // Place details sheet
 // ---------------------------------------------------------------------------
 
+function setHash(hash) {
+  try {
+    history.replaceState(null, '', hash || location.pathname + location.search);
+  } catch {
+    /* not allowed in some embedded views */
+  }
+}
+
 async function selectPlace(place, { fromList = false } = {}) {
   state.selected = { place, codes: null, reviews: null, loading: Boolean(place.appId), error: null, fromList };
+  setHash(shareHash(place));
   renderSheet();
   renderMarkers();
   view.panIntoView(place, coveredByPanel());
@@ -134,21 +213,29 @@ async function reloadSelected() {
   const sel = state.selected;
   if (!sel) return;
   if (!sel.place.appId) {
-    Object.assign(sel, { codes: [], reviews: [], loading: false });
+    const saved = isOffline() ? offline.getDetails(sel.place.key) : null;
+    if (saved) Object.assign(sel, { codes: saved.codes, reviews: saved.reviews, loading: false, savedAt: saved.savedAt });
+    else Object.assign(sel, { codes: [], reviews: [], loading: false });
     renderSheet();
     return;
   }
   try {
     const [codes, reviews] = await Promise.all([state.backend.getCodes(sel.place.appId), state.backend.getReviews(sel.place.appId)]);
     if (state.selected !== sel) return;
-    Object.assign(sel, { codes, reviews, loading: false, error: null });
+    Object.assign(sel, { codes, reviews, loading: false, error: null, savedAt: null });
+    offline.saveDetails(sel.place, codes, reviews);
   } catch (err) {
-    Object.assign(sel, { loading: false, error: err.message });
+    if (state.selected !== sel) return;
+    // No connection? Show the copy saved the last time this bathroom was opened.
+    const saved = offline.getDetails(sel.place.key);
+    if (saved) Object.assign(sel, { codes: saved.codes, reviews: saved.reviews, loading: false, error: null, savedAt: saved.savedAt });
+    else Object.assign(sel, { loading: false, error: isOffline() ? "You're offline, and this bathroom hasn't been saved on this phone yet." : err.message });
   }
   renderSheet();
 }
 
 function closeSheet() {
+  if (state.selected) setHash('');
   state.selected = null;
   state.nearbyOpen = false;
   $('sheet').hidden = true;
@@ -216,6 +303,7 @@ function renderSheet() {
     user: state.user,
     handlers: {
       onClose: closeSheet,
+      onShare: () => sharePlace(sel.place),
       onBack: sel.fromList ? backToList : null,
       onAddCode: () => requireSignIn(() => openCodeDialog(sel.place)),
       onChangeCode: (code) => requireSignIn(() => openCodeDialog(sel.place, code)),
@@ -535,11 +623,29 @@ function openAccountDialog() {
         },
       }, 'Reset demo data')
     : null;
+  const name = h('input', { name: 'display_name', type: 'text', required: true, maxlength: LIMITS.displayName, autocomplete: 'nickname', value: state.user.displayName });
   openFormDialog({
     title: 'Your account',
-    body: [h('p', null, 'Signed in as ', h('strong', null, state.user.displayName), '.'), h('p', { class: 'muted small' }, state.user.email)],
+    body: [
+      h('p', { class: 'muted small' }, 'Signed in as ', state.user.email),
+      field('Display name', name, 'Shown on your reviews.'),
+    ],
     secondary: [reset, h('button', { type: 'button', class: 'btn btn-ghost', onClick: () => openNewPasswordDialog() }, 'Change password'), signOut],
+    submitLabel: 'Save name',
+    onSubmit: async (data) => {
+      await state.backend.updateDisplayName(data.get('display_name'));
+      toast('Name saved.', { tone: 'good' });
+      reloadSelected();
+    },
   });
+}
+
+function legendPin(kind) {
+  const holder = document.createElement('span');
+  holder.className = 'legend-pin';
+  holder.setAttribute('aria-hidden', 'true');
+  holder.innerHTML = pinHtml(kind); // static markup from icons.js, no user text
+  return holder;
 }
 
 function openAboutDialog() {
@@ -549,10 +655,10 @@ function openAboutDialog() {
       h('p', null, 'An open-source map of bathrooms you can use — public ones, and customer restrooms with a door code.'),
       h('h3', null, 'Map pins'),
       h('ul', { class: 'legend' },
-        h('li', null, h('span', { class: 'pin pin--code', 'aria-hidden': 'true' }, '🔑'), 'Has a door code'),
-        h('li', null, h('span', { class: 'pin pin--public', 'aria-hidden': 'true' }, 'WC'), 'Public'),
-        h('li', null, h('span', { class: 'pin pin--customers', 'aria-hidden': 'true' }, 'WC'), 'Customers only'),
-        h('li', null, h('span', { class: 'pin pin--unknown', 'aria-hidden': 'true' }, 'WC'), 'Access unknown')),
+        h('li', null, legendPin('code'), 'Has a door code'),
+        h('li', null, legendPin('public'), 'Public'),
+        h('li', null, legendPin('customers'), 'Customers only'),
+        h('li', null, legendPin('unknown'), 'Access unknown')),
       h('h3', null, 'How codes stay accurate'),
       h('ul', null,
         h('li', null, 'Only signed-in users can post or check codes.'),
@@ -608,6 +714,9 @@ async function start() {
   });
 
   view = createMapView($('map'), { onSelect: selectPlace, onMove: refresh });
+  $('nearby-btn').replaceChildren(icon('list', { size: 22 }));
+  $('locate-btn').replaceChildren(icon('locate', { size: 22 }));
+  $('add-btn').replaceChildren(icon('plus', { size: 26, strokeWidth: 2.5 }));
   $('demo-bar').hidden = state.backend.mode !== 'demo';
   if (OFFLINE_PREVIEW) $('demo-bar').querySelector('span').append(' · preview: no map or OpenStreetMap data');
   $('account-btn').addEventListener('click', () => (state.user ? openAccountDialog() : openAuthDialog('signin')));
@@ -615,13 +724,33 @@ async function start() {
   $('locate-btn').addEventListener('click', () => locateMe());
   $('add-btn').addEventListener('click', () => requireSignIn(openAddPlaceDialog));
   $('nearby-btn').addEventListener('click', openNearby);
+  window.addEventListener('hashchange', followShareLink);
+  window.addEventListener('offline', () => refresh());
+  window.addEventListener('online', () => {
+    refresh();
+    reloadSelected();
+  });
+
+  // Lets the app open with no signal. Only in the published build (not dev, tests or previews).
+  if (import.meta.env.PROD && !OFFLINE_PREVIEW && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && state.selected && !$('dialog').open) closeSheet();
   });
 
   renderAccountButton();
   renderFilters();
+
+  // Opened from a shared link: start at that bathroom instead of the user's location.
+  const shared = parseShareHash(location.hash);
+  if (shared) {
+    state.pendingShare = shared;
+    view.map.setView([shared.lat, shared.lon], 17);
+  }
   refresh();
+  if (shared) return;
 
   // Only ask for location on load if permission was already granted (no surprise prompt).
   try {

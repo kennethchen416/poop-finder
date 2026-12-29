@@ -61,6 +61,17 @@ export function createSupabaseBackend({ url, key, client } = {}) {
       return user;
     },
 
+    /** Change the name shown on your reviews. */
+    async updateDisplayName(name) {
+      const me = await this.getUser();
+      if (!me) throw new AppError('not_signed_in');
+      const value = invalid(validateDisplayName(name));
+      check(await supabase.from('profiles').update({ display_name: value }).eq('id', me.id));
+      user = { ...me, displayName: value };
+      listeners.forEach((cb) => cb(user));
+      return user;
+    },
+
     /** The on-site rules the database enforces, so the app's messages and pre-checks match them. */
     async getPresenceRules() {
       const [radius, maxAccuracy] = await Promise.all([

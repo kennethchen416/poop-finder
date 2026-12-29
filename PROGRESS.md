@@ -29,7 +29,7 @@ _Last updated: 2026-12-24_
 - [ ] Decide the licence for user-contributed data (codes/reviews). Suggestion: ODbL, to match OpenStreetMap
 - [x] Name: Poop Finder (repo: github.com/kennethchen416/poop-finder)
 
-- [ ] Testing: on-site radius temporarily 1 km (2026-12-29). Set back to 150 m after on-site testing.
+- [x] On-site test passed (2026-12-29): posted a code and confirmed it from a second account at a 1 km radius; radius set back to 150 m afterwards.
 
 ### Next ideas (in rough priority order)
 1. Test on a real phone over https (GitHub Pages) with real Supabase
@@ -65,3 +65,23 @@ nothing published, every change tested. Needs-approval items are listed in the P
   `backup/main-before-rewrite` (identical files).
 - Branch `overnight-improvements` holds tonight's work, waiting for review/merge.
 - PR #1 merged; GitHub Pages published on 2026-12-24.
+
+## Overnight log (2026-12-29, branch `overnight-2`)
+
+- [x] On-site radius back to 150 m: migration `20261229085239_presence_radius_150m.sql`, applied to the live project (live check: 150)
+- [x] Offline support: last area + 40 most recently opened bathrooms saved on the device; service worker so the app opens with no signal; live-mode browser tests against a mocked Supabase
+- [x] Share link to a bathroom (Share button; address bar follows the open bathroom; links open straight to it)
+- [x] Change display name (account dialog; checked against the real database layer)
+- [x] New colour palette: mint-white #F2FBF7 canvas, botanical green #0E7C5B top bar/structure, coral #FF5E5B main buttons (dark text on coral for contrast); contrast test for every colour pair in light and dark mode
+- [x] Lighthouse audit: fixed low-contrast top-bar buttons; accessibility 100 and SEO 100 in light and dark mode; performance 94–98
+- [x] Lucide icons: key / toilet / shop / question-mark pins (shape + colour), chips and floating buttons
+- [x] Teardrop markers (tip on the exact spot) and clustering when zoomed out (numbered, coral ring if any has a code)
+- [x] CARTO Positron base map, falling back to OpenStreetMap tiles if CARTO can't load; needs a free CARTO key (repo variable CARTO_KEY)
+- [x] Fix (2026-12-29): without a key the app now uses OpenStreetMap tiles outright (CARTO serves blank "API key required" tiles to keyless requests since Sept 2026, which the fallback couldn't detect); tile address moved to CARTO's current `rastertiles/light_all`; the CARTO credit no longer lingers after switching to OpenStreetMap
+- [x] Verified (62 unit, 33 database, 11 API, 30 browser, CI green); preview updated; PR #4 opened with the morning report
+
+### Needs the owner (2026-12-29)
+- Free CARTO key → repository variable `CARTO_KEY` (done 2026-12-29; takes effect when PR #4 merges and the site redeploys)
+- Merge PR #4 (site republishes automatically)
+- Contributor sidebar still lists "claude": try renaming `main` and back, else GitHub Support
+- Email sender (Gmail app password, or domain + Resend) before friends sign up

@@ -14,6 +14,8 @@ What you can do: browse the map or a **Nearby** list sorted by walking distance,
 confirm or report changed codes on site, review bathrooms, add missing ones, and report problems. Accounts use
 email + password with confirmation, password reset and change password.
 
+**Also:** a Nearby list sorted by walking distance, "open now" from OpenStreetMap hours, share links that open straight to a bathroom, password reset, and offline use: recently viewed bathrooms and their codes are kept on the phone, and the app opens with no signal (handy in basements).
+
 ## How codes work
 
 | Action | Who | Where |
@@ -69,7 +71,7 @@ The demo bar disappears and sign-up sends real confirmation emails. The publisha
 
 Supabase no longer exposes new tables to the app automatically, so every new table or function needs an explicit `grant` in its migration (see `20261224061015_data_api_grants.sql`). The database tests run without automatic grants, so a missing grant fails them.
 
-**Changing the on-site radius:** it's set in the database (`presence_radius_m()`), and the app reads it at start-up. Add a migration that redefines the function (see `20261229082844_presence_radius_1km.sql`), push, then apply with the Supabase workflow. It is **1 km for testing right now**; set it back to 150 m before real use.
+**Changing the on-site radius:** it's set in the database (`presence_radius_m()`), and the app reads it at start-up. Add a migration that redefines the function (see `20261229082844_presence_radius_1km.sql`), push, then apply with the Supabase workflow. It's 150 m (it was briefly 1 km for testing; see `20261229085239_presence_radius_150m.sql` for the pattern).
 
 **Email:** until you set up a custom SMTP sender (*Authentication → Emails → SMTP Settings* in Supabase, e.g. Resend's free tier), Supabase only sends sign-up emails to members of your Supabase team, at a very low rate. Fine for testing yourself; needed before friends can sign up.
 
@@ -118,6 +120,8 @@ PROGRESS.md                status and next steps
 ## Data and licences
 
 - Code: MIT (see `LICENSE`).
+- Icons: [Lucide](https://lucide.dev) (ISC licence).
+- Base map: [CARTO Positron](https://carto.com/basemaps/) (© CARTO, © OpenStreetMap contributors). Needs a free key: request one at carto.com/basemaps/apikey and add it as the repository variable `CARTO_KEY`; the key is built into the site on the next deploy. Without a key the app uses OpenStreetMap's own tiles (CARTO now serves blank "API key required" tiles to keyless requests). If CARTO refuses the key (for example, it's restricted to other websites), the app switches to OpenStreetMap's tiles. If you restrict the key to websites in CARTO's dashboard, list `kennethchen416.github.io` exactly; local development (`localhost`) needs its own key or none.
+- Clustering: [Leaflet.markercluster](https://github.com/Leaflet/Leaflet.markercluster) (MIT).
 - Map data: © OpenStreetMap contributors, [ODbL](https://www.openstreetmap.org/copyright). The attribution on the map must stay.
-- The default map tiles are OpenStreetMap's own servers, which allow light use only ([tile policy](https://operations.osmfoundation.org/policies/tiles/)). Before real traffic, switch `VITE_TILE_URL` to a tile provider meant for apps.
 - Bathroom locations are read live from the public Overpass API, which also asks for moderate use. For heavy traffic, run your own instance or cache results.

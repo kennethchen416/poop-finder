@@ -36,10 +36,26 @@ export const OFFLINE_PREVIEW = env.VITE_OFFLINE_PREVIEW === 'true';
 
 export const OVERPASS_URL = env.VITE_OVERPASS_URL || 'https://overpass-api.de/api/interpreter';
 
-/** Set to "none" to hide the base map. */
-export const TILE_URL = env.VITE_TILE_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+/** OpenStreetMap's own tiles: the base map without a CARTO key, and the fallback if CARTO fails. */
+export const FALLBACK_TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const OSM_CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+export const FALLBACK_TILE_ATTRIBUTION = OSM_CREDIT;
+
+/**
+ * Base map: CARTO Positron when a free CARTO key is built in (carto.com/basemaps/apikey).
+ * Since September 2026 CARTO serves blank "API key required" tiles to requests without a
+ * usable key, so without one the app uses OpenStreetMap's tiles instead. The key is public
+ * by design (it's in every tile URL). Set VITE_TILE_URL to override, or to "none" to hide
+ * the base map.
+ */
+export const CARTO_KEY = (env.VITE_CARTO_KEY || '').trim();
+export const cartoTileUrl = (key) =>
+  `https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}{r}.png?key=${encodeURIComponent(key)}`;
+export const TILE_URL = env.VITE_TILE_URL || (CARTO_KEY ? cartoTileUrl(CARTO_KEY) : FALLBACK_TILE_URL);
 export const TILE_ATTRIBUTION =
-  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+  TILE_URL.startsWith('https://basemaps.cartocdn.com/')
+    ? `${OSM_CREDIT}, &copy; <a href="https://carto.com/attribution/">CARTO</a>`
+    : OSM_CREDIT;
 
 /** Map starts here when location isn't available (Harvard Yard). */
 export const DEFAULT_CENTER = [42.3744, -71.1169];

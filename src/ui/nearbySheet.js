@@ -1,4 +1,5 @@
 import { h } from './dom.js';
+import { icon } from './icons.js';
 import { formatDistance } from '../lib/geo.js';
 import { walkingTime, ACCESS_LABELS, FILTERS } from '../lib/places.js';
 import { openLabel } from '../lib/hours.js';
@@ -17,7 +18,7 @@ export function renderNearbySheet(container, { rows, fromMe, filter, loading, on
     const meta = [
       h('span', null, `${formatDistance(distance)} · ${walkingTime(distance)}`),
       h('span', { class: `chip chip--${place.access}` }, ACCESS_LABELS[place.access] ?? 'Access unknown'),
-      s.codeCount ? h('span', { class: 'chip chip--code' }, '🔑 Code') : null,
+      s.codeCount ? h('span', { class: 'chip chip--code' }, icon('key', { size: 14 }), 'Code') : null,
       s.avgOverall ? h('span', { class: 'chip' }, `★ ${Number(s.avgOverall).toFixed(1)}`) : null,
       hours ? h('span', { class: `chip ${hours.open ? 'chip--open' : 'chip--closed'}` }, hours.text) : null,
     ];
