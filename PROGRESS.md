@@ -65,3 +65,12 @@ nothing published, every change tested. Needs-approval items are listed in the P
   `backup/main-before-rewrite` (identical files).
 - Branch `overnight-improvements` holds tonight's work, waiting for review/merge.
 - PR #1 merged; GitHub Pages published on 2026-12-24.
+
+## Overnight log (2026-12-29, branch `overnight-2`)
+
+- [x] On-site radius back to 150 m: migration `20261229085239_presence_radius_150m.sql`, applied to the live project (live check: 150)
+- [x] Offline support: last area + 40 most recently opened bathrooms saved on the device; service worker so the app opens with no signal; live-mode browser tests against a mocked Supabase
+- [ ] Share link to a bathroom
+- [ ] Change display name
+- [ ] Lighthouse audit and fixes
+- [ ] Verify, PR, morning report
